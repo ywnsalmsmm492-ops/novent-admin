@@ -8,8 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <script>
 tailwind.config = {
   theme: {
@@ -26,212 +28,274 @@ tailwind.config = {
       fontFamily: { sans: ['Tajawal', 'system-ui', 'sans-serif'] },
       boxShadow: {
         card: '0 1px 2px rgba(17,28,34,0.04), 0 8px 24px -12px rgba(17,28,34,0.10)',
+        modal: '0 25px 50px -12px rgba(17,28,34,0.25)',
       },
     }
   }
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
 
 <style>
-  html, body { background: #F5F7F6; color: #111C22; }
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  html, body { background: #F5F7F6; color: #111C22; height: 100vh; overflow: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #DCE5E2; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb { background: #DCE5E2; border-radius: 6px; }
   ::-webkit-scrollbar-thumb:hover { background: #82938F; }
   @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
-  @keyframes slide-up { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: translateY(0) } }
+  @keyframes slide-up { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: translateY(0) } }
+  @keyframes pulse-soft { 0%, 100% { opacity: 1 } 50% { opacity: .5 } }
   .animate-fade-in { animation: fade-in .2s ease both; }
-  .animate-slide-up { animation: slide-up .28s ease both; }
+  .animate-slide-up { animation: slide-up .3s ease both; }
+  .skeleton { animation: pulse-soft 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite; background-color: #DCE5E2; border-radius: 0.5rem; }
   input:focus, select:focus, button:focus-visible { outline: none; }
   .focus-ring:focus { box-shadow: 0 0 0 3px rgba(69,230,176,.30); border-color: #45E6B0; }
+  
+  .view-section { display: none; }
+  .view-section.active { display: block; animation: fade-in .3s ease; }
+  
+  .nav-link { transition: all 0.2s; }
+  .nav-link.active { background-color: rgba(255,255,255,0.1); color: white; font-weight: 500; }
+  .nav-link.active svg { color: #45E6B0; }
 </style>
 </head>
-<body class="font-sans antialiased min-h-screen">
+<body class="font-sans antialiased text-obsidian">
 
-<!-- ============ شاشة الدخول ============ -->
-<div id="loginScreen" class="min-h-screen flex items-center justify-center p-6">
+<!-- ================= شاشة الدخول ================= -->
+<div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-pearl">
   <div class="w-full max-w-md animate-slide-up">
     <div class="flex items-center justify-center gap-3 mb-8">
-      <div class="w-11 h-11 rounded-2xl bg-mint flex items-center justify-center text-forest font-extrabold text-xl">N</div>
+      <div class="w-12 h-12 rounded-2xl bg-mint flex items-center justify-center text-forest font-extrabold text-2xl shadow-sm">N</div>
       <div>
-        <div class="text-2xl font-extrabold tracking-tight leading-none">NOVENT</div>
-        <div class="text-[10px] tracking-[0.25em] text-slate mt-1">AETHER 2050</div>
+        <div class="text-3xl font-extrabold tracking-tight leading-none text-obsidian">NOVENT</div>
+        <div class="text-[10px] tracking-[0.3em] text-slate mt-1 font-bold">AETHER 2050</div>
       </div>
     </div>
 
     <div class="bg-white rounded-3xl p-8 shadow-card border border-mist/70">
-      <h2 class="text-xl font-bold mb-1">تسجيل الدخول</h2>
-      <p class="text-sm text-slate mb-6">أدخل بيانات المدير للوصول إلى لوحة التحكم</p>
+      <h2 class="text-xl font-bold mb-1">بوابة الإدارة</h2>
+      <p class="text-sm text-slate mb-6">أدخل بيانات الاعتماد للوصول إلى النظام</p>
 
       <label class="block text-sm font-medium mb-1.5">اسم المستخدم</label>
-      <input id="adminUsername" type="text" autocomplete="username"
-             placeholder="admin"
+      <input id="adminUsername" type="text" autocomplete="username" placeholder="admin"
              class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-4 text-obsidian transition">
 
       <label class="block text-sm font-medium mb-1.5">كلمة المرور</label>
-      <input id="adminPassword" type="password" autocomplete="current-password"
-             placeholder="••••••••"
-             class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-6 text-obsidian transition">
+      <div class="relative mb-6">
+        <input id="adminPassword" type="password" autocomplete="current-password" placeholder="••••••••"
+               class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition pl-10">
+        <button type="button" onclick="togglePasswordVisibility('adminPassword', 'eyeIconLogin')" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate hover:text-obsidian">
+          <svg id="eyeIconLogin" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
 
-      <button id="loginBtn" onclick="loginAdmin()"
-              class="w-full bg-forest hover:bg-obsidian text-white font-bold py-3.5 rounded-xl transition">
+      <button id="loginBtn" onclick="loginAdmin()" class="w-full bg-forest hover:bg-obsidian text-white font-bold py-3.5 rounded-xl transition flex justify-center items-center gap-2">
         <span id="loginBtnText">دخول آمن</span>
+        <svg id="loginSpinner" class="w-5 h-5 animate-spin hidden" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
       </button>
 
-      <p id="loginError" class="text-coral text-sm text-center mt-4 hidden"></p>
+      <p id="loginError" class="text-coral text-sm text-center mt-4 hidden font-medium bg-coral/10 py-2 rounded-lg"></p>
     </div>
-
-    <p class="text-center text-xs text-slate mt-6">© 2050 NOVENT · جميع الحقوق محفوظة</p>
+    <p class="text-center text-xs text-slate mt-8">© 2050 NOVENT · جميع الحقوق محفوظة</p>
   </div>
 </div>
 
-<!-- ============ التطبيق ============ -->
-<div id="app" class="hidden">
-  <div id="sidebarOverlay" class="fixed inset-0 bg-obsidian/40 backdrop-blur-sm z-40 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+<!-- ================= التطبيق ================= -->
+<div id="app" class="hidden h-full flex overflow-hidden">
+  
+  <!-- Sidebar Overlay -->
+  <div id="sidebarOverlay" class="fixed inset-0 bg-obsidian/40 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity" onclick="toggleSidebar(false)"></div>
 
-  <div class="flex min-h-screen">
-    <!-- Sidebar (RTL: right side) -->
-    <aside id="sidebar" class="fixed right-0 lg:sticky lg:top-0 h-screen w-72 bg-forest text-white flex flex-col z-50 translate-x-full lg:translate-x-0 transition-transform duration-300 shrink-0">
-      <div class="p-6 border-b border-white/10">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-mint flex items-center justify-center text-forest font-extrabold text-lg">N</div>
-          <div>
-            <div class="text-lg font-extrabold tracking-tight leading-none">NOVENT</div>
-            <div class="text-[10px] tracking-[0.22em] text-mint/80 mt-1">AETHER 2050</div>
-          </div>
-        </div>
+  <!-- Sidebar (Right) -->
+  <aside id="sidebar" class="fixed right-0 lg:relative h-full w-72 bg-forest text-white flex flex-col z-50 translate-x-full lg:translate-x-0 transition-transform duration-300 shrink-0 border-l border-forest/20 shadow-2xl lg:shadow-none">
+    <div class="p-6 border-b border-white/10 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-mint flex items-center justify-center text-forest font-extrabold text-lg">N</div>
+      <div>
+        <div class="text-lg font-extrabold tracking-tight leading-none">NOVENT</div>
+        <div class="text-[10px] tracking-[0.2em] text-mint/80 mt-1">AETHER 2050</div>
       </div>
+    </div>
 
-            <nav class="flex-1 p-4 space-y-1">
-        <!-- زر لوحة التحكم -->
-        <a href="#overview" onclick="event.preventDefault(); scrollToSection('overview', this); toggleSidebar(false);"
-           class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl bg-white/10 text-white font-medium transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>
-            <rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
-          </svg>
-          <span>لوحة التحكم</span>
-        </a>
-        
-        <!-- زر المستخدمون -->
-        <a href="#users" onclick="event.preventDefault(); scrollToSection('users', this); toggleSidebar(false);"
-           class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-          <span>المستخدمون</span>
-        </a>
-      </nav>
+    <nav class="flex-1 p-4 space-y-1 overflow-y-auto custom-scrollbar">
+      <p class="px-4 text-xs font-bold text-white/40 mb-2 mt-2">الرئيسية</p>
+      <a href="#" onclick="navigateTo('overview', this)" class="nav-link active flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>نظرة عامة</span>
+      </a>
+      <a href="#" onclick="navigateTo('analytics', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2"/><path d="M3 12h18"/><path d="M7 12v9M17 12v9M11 12v9M15 12v9"/></svg>
+        <span>التحليلات</span>
+      </a>
 
-      <div class="p-4 border-t border-white/10">
-        <div class="flex items-center gap-3 p-3 rounded-xl bg-white/5">
-          <div class="w-9 h-9 rounded-full bg-mint flex items-center justify-center text-forest font-bold">A</div>
-          <div class="flex-1 min-w-0">
-            <div class="text-sm font-medium truncate">Admin</div>
-            <div class="text-xs text-white/60">مدير النظام</div>
-          </div>
+      <p class="px-4 text-xs font-bold text-white/40 mb-2 mt-6">الإدارة</p>
+      <a href="#" onclick="navigateTo('users', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>المستخدمون</span>
+      </a>
+      <a href="#" onclick="navigateTo('subscriptions', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <span>الاشتراكات</span>
+      </a>
+
+      <p class="px-4 text-xs font-bold text-white/40 mb-2 mt-6">النظام</p>
+      <a href="#" onclick="navigateTo('alerts', this)" class="nav-link flex items-center justify-between px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <div class="flex items-center gap-3">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>التنبيهات</span>
         </div>
-        <button onclick="logout()"
-                class="w-full mt-3 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-white/70 hover:bg-white/5 hover:text-coral transition text-sm">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
-          </svg>
-          <span>تسجيل الخروج</span>
+        <span id="alertBadge" class="bg-coral text-white text-[10px] font-bold px-2 py-0.5 rounded-full hidden">0</span>
+      </a>
+      <a href="#" onclick="navigateTo('reports', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+        <span>التقارير والتصدير</span>
+      </a>
+      <a href="#" onclick="navigateTo('settings', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white opacity-50 cursor-not-allowed" title="يتطلب دعم Backend">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>الإعدادات (قريباً)</span>
+      </a>
+    </nav>
+
+    <div class="p-4 border-t border-white/10 bg-forest/50">
+      <div class="flex items-center gap-3 p-2 rounded-xl">
+        <div class="w-9 h-9 rounded-full bg-mint/20 border border-mint flex items-center justify-center text-mint font-bold">A</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium truncate">Admin</div>
+          <div class="text-[11px] text-white/50">مدير النظام</div>
+        </div>
+        <button onclick="logout()" class="p-2 rounded-lg hover:bg-white/10 text-white/60 hover:text-coral transition" title="تسجيل الخروج">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
         </button>
       </div>
-    </aside>
+    </div>
+  </aside>
 
-    <!-- Main area -->
-    <div class="flex-1 min-w-0">
-      <header class="sticky top-0 z-30 bg-pearl/85 backdrop-blur-xl border-b border-mist">
-        <div class="flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 h-16">
-          <div class="flex items-center gap-3">
-            <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg hover:bg-white transition" aria-label="القائمة">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M4 6h16M4 12h16M4 18h16"/>
-              </svg>
-            </button>
-            <div>
-              <h1 class="text-lg font-bold leading-tight">لوحة التحكم</h1>
-              <p class="text-xs text-slate hidden sm:block">نظرة عامة على المستخدمين والاشتراكات</p>
-            </div>
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col min-w-0 bg-pearl">
+    <!-- Topbar -->
+    <header class="sticky top-0 z-30 bg-pearl/80 backdrop-blur-md border-b border-mist h-16 shrink-0">
+      <div class="flex items-center justify-between px-4 sm:px-6 h-full">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-lg hover:bg-white transition" aria-label="القائمة">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div>
+            <h1 id="pageTitle" class="text-lg font-bold leading-tight">نظرة عامة</h1>
+            <p id="pageDesc" class="text-xs text-slate hidden sm:block">ملخص أداء المنصة</p>
           </div>
+        </div>
 
-          <div class="flex items-center gap-2">
-            <button onclick="loadData()" class="p-2 rounded-lg hover:bg-white transition" title="تحديث">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>
-              </svg>
-            </button>
-            <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-mist">
+        <div class="flex items-center gap-3">
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-mist text-xs">
+            <span class="w-2 h-2 rounded-full bg-mint animate-pulse"></span>
+            <span class="text-slate">متصل بالخادم</span>
+          </div>
+          <div class="text-xs text-slate hidden lg:block" id="lastUpdated">آخر تحديث: --</div>
+          <button onclick="loadData()" class="p-2 rounded-lg bg-white border border-mist hover:bg-pearl transition" title="تحديث البيانات">
+            <svg id="refreshIcon" class="w-4 h-4 text-obsidian" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg>
+          </button>
+          <button onclick="navigateTo('alerts', document.querySelector('a[onclick*=\'alerts\']'))" class="relative p-2 rounded-lg bg-white border border-mist hover:bg-pearl transition">
+            <svg class="w-4 h-4 text-obsidian" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="topbarAlertDot" class="absolute top-1.5 right-1.5 w-2 h-2 bg-coral rounded-full border border-white hidden"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Views Container -->
+    <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+      
+      <!-- 1. View: Overview -->
+      <div id="view-overview" class="view-section active max-w-7xl mx-auto space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Stat Cards -->
+          <div class="bg-white rounded-2xl p-5 border border-mist shadow-card">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-medium text-slate">إجمالي المستخدمين</span>
+              <span class="w-2 h-2 rounded-full bg-obsidian"></span>
+            </div>
+            <p id="statTotal" class="text-3xl font-extrabold text-obsidian">—</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-mist shadow-card">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-medium text-slate">اشتراكات نشطة</span>
               <span class="w-2 h-2 rounded-full bg-mint"></span>
-              <span class="text-xs text-slate">متصل</span>
+            </div>
+            <p id="statActive" class="text-3xl font-extrabold text-forest">—</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-mist shadow-card">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-medium text-slate">اشتراكات منتهية</span>
+              <span class="w-2 h-2 rounded-full bg-coral"></span>
+            </div>
+            <p id="statExpired" class="text-3xl font-extrabold text-coral">—</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border border-mist shadow-card">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-medium text-slate">تنتهي خلال 7 أيام</span>
+              <span class="w-2 h-2 rounded-full bg-forest"></span>
+            </div>
+            <p id="statSoon" class="text-3xl font-extrabold text-forest">—</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
+            <h3 class="font-bold mb-4">توزيع الاشتراكات</h3>
+            <div class="h-64 relative"><canvas id="chartDistribution"></canvas></div>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
+            <h3 class="font-bold mb-4">حالة المستخدمين</h3>
+            <div class="h-64 relative flex items-center justify-center">
+              <p class="text-slate text-sm text-center">التحليلات التاريخية لنمو المستخدمين تتطلب بيانات من الخادم. <br><span class="text-xs">تم عرض التوزيع الحالي فقط.</span></p>
             </div>
           </div>
         </div>
-      </header>
+      </div>
 
-      <main class="p-4 sm:p-6 lg:p-8" id="overview">
-        <!-- Stats -->
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 lg:mb-8">
-          <div class="bg-white rounded-2xl p-5 border border-mist shadow-card">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-medium text-slate">إجمالي المستخدمين</span>
-              <span class="w-2 h-2 rounded-full bg-obsidian"></span>
+      <!-- 2. View: Analytics -->
+      <div id="view-analytics" class="view-section max-w-7xl mx-auto space-y-6">
+        <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
+          <h3 class="font-bold mb-4">مؤشرات الأداء الرئيسية (KPIs)</h3>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="p-4 bg-pearl rounded-xl border border-mist">
+              <p class="text-xs text-slate mb-1">معدل النشاط</p>
+              <p id="kpiActivity" class="text-2xl font-bold text-forest">—</p>
             </div>
-            <p id="statTotal" class="text-3xl sm:text-4xl font-extrabold text-obsidian">—</p>
-          </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-mist shadow-card">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-medium text-slate">اشتراكات نشطة</span>
-              <span class="w-2 h-2 rounded-full bg-mint"></span>
+            <div class="p-4 bg-pearl rounded-xl border border-mist">
+              <p class="text-xs text-slate mb-1">إجمالي المستخدمين</p>
+              <p id="kpiTotal" class="text-2xl font-bold">—</p>
             </div>
-            <p id="statActive" class="text-3xl sm:text-4xl font-extrabold text-forest">—</p>
           </div>
-
-          <div class="bg-white rounded-2xl p-5 border border-mist shadow-card">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-medium text-slate">اشتراكات منتهية</span>
-              <span class="w-2 h-2 rounded-full bg-coral"></span>
-            </div>
-            <p id="statExpired" class="text-3xl sm:text-4xl font-extrabold text-coral">—</p>
+        </div>
+        <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
+          <h3 class="font-bold mb-4">نمو التسجيلات (غير متاح)</h3>
+          <div class="h-64 bg-pearl rounded-xl border border-mist border-dashed flex flex-col items-center justify-center text-slate">
+            <svg class="w-10 h-10 mb-2 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 12v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2"/><path d="M3 12h18"/><path d="M7 12v9M17 12v9M11 12v9M15 12v9"/></svg>
+            <p class="text-sm font-medium">تحتاج بيانات تاريخية من الخادم (createdAt)</p>
+            <p class="text-xs mt-1">لا يمكن اختلاق أرقام النمو</p>
           </div>
+        </div>
+      </div>
 
-          <div class="bg-white rounded-2xl p-5 border border-mist shadow-card">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-medium text-slate">تنتهي خلال 7 أيام</span>
-              <span class="w-2 h-2 rounded-full bg-forest"></span>
-            </div>
-            <p id="statSoon" class="text-3xl sm:text-4xl font-extrabold text-forest">—</p>
-          </div>
-        </section>
-
-        <!-- Users section -->
-        <section id="users" class="bg-white rounded-2xl border border-mist shadow-card overflow-hidden">
-          <div class="p-4 sm:p-6 border-b border-mist">
+      <!-- 3. View: Users -->
+      <div id="view-users" class="view-section max-w-7xl mx-auto">
+        <div class="bg-white rounded-2xl border border-mist shadow-card overflow-hidden flex flex-col h-[calc(100vh-8rem)]">
+          <div class="p-4 sm:p-6 border-b border-mist shrink-0">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
               <div>
-                <h2 class="text-lg font-bold">المستخدمون</h2>
+                <h2 class="text-lg font-bold">قائمة المستخدمين</h2>
                 <p id="usersCount" class="text-sm text-slate">—</p>
               </div>
+              <button onclick="exportCSV(state.users, 'all_users')" class="flex items-center gap-2 text-sm font-medium bg-forest hover:bg-obsidian text-white px-4 py-2 rounded-xl transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                تصدير CSV
+              </button>
             </div>
-
             <div class="flex flex-col sm:flex-row gap-2">
               <div class="relative flex-1">
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate pointer-events-none">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                  </svg>
-                </span>
-                <input id="searchInput" type="text" placeholder="ابحث بالاسم أو رقم الهاتف..."
-                       class="focus-ring w-full bg-pearl border border-mist rounded-xl pr-10 pl-4 py-2.5 text-sm text-obsidian transition">
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate pointer-events-none"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+                <input id="searchInput" type="text" placeholder="ابحث بالاسم أو رقم الهاتف..." class="focus-ring w-full bg-pearl border border-mist rounded-xl pr-10 pl-4 py-2.5 text-sm text-obsidian transition">
               </div>
-
-              <select id="statusFilter"
-                      class="focus-ring bg-pearl border border-mist rounded-xl px-3 py-2.5 text-sm text-obsidian transition sm:w-52">
+              <select id="statusFilter" class="focus-ring bg-pearl border border-mist rounded-xl px-3 py-2.5 text-sm text-obsidian transition sm:w-48">
                 <option value="all">جميع الحالات</option>
                 <option value="active">نشط</option>
                 <option value="expired">منتهي</option>
@@ -239,154 +303,228 @@ tailwind.config = {
               </select>
             </div>
           </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-right">
-              <thead class="bg-pearl/60 text-slate text-xs">
+          
+          <div class="overflow-auto flex-1 custom-scrollbar">
+            <table class="w-full text-right text-sm">
+              <thead class="bg-pearl/80 text-slate text-xs sticky top-0 z-10 backdrop-blur-md">
                 <tr>
-                  <th class="px-4 sm:px-6 py-3 font-medium">المستخدم</th>
-                  <th class="px-4 sm:px-6 py-3 font-medium">رقم الهاتف</th>
-                  <th class="px-4 sm:px-6 py-3 font-medium">الحالة</th>
-                  <th class="px-4 sm:px-6 py-3 font-medium hidden md:table-cell">تاريخ الانتهاء</th>
-                  <th class="px-4 sm:px-6 py-3 font-medium hidden sm:table-cell">المتبقي</th>
-                  <th class="px-4 sm:px-6 py-3 font-medium">إجراءات</th>
+                  <th class="px-6 py-3 font-medium">المستخدم</th>
+                  <th class="px-6 py-3 font-medium">رقم الهاتف</th>
+                  <th class="px-6 py-3 font-medium">الحالة</th>
+                  <th class="px-6 py-3 font-medium hidden md:table-cell">تاريخ الانتهاء</th>
+                  <th class="px-6 py-3 font-medium hidden sm:table-cell">المتبقي</th>
+                  <th class="px-6 py-3 font-medium text-left">إجراءات</th>
                 </tr>
               </thead>
-              <tbody id="usersTableBody"></tbody>
+              <tbody id="usersTableBody" class="divide-y divide-mist/50"></tbody>
             </table>
-          </div>
-
-          <div id="emptyState" class="hidden p-12 text-center">
-            <div class="w-14 h-14 mx-auto rounded-2xl bg-pearl flex items-center justify-center text-slate mb-3">
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-              </svg>
+            <div id="emptyStateUsers" class="hidden p-12 text-center">
+              <p class="font-medium">لا توجد نتائج</p>
             </div>
-            <p class="font-medium">لا توجد نتائج</p>
-            <p class="text-sm text-slate mt-1">جرّب تعديل البحث أو تغيير الفلتر</p>
           </div>
-        </section>
-      </main>
-    </div>
+        </div>
+      </div>
+
+      <!-- 4. View: Subscriptions -->
+      <div id="view-subscriptions" class="view-section max-w-7xl mx-auto space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white p-6 rounded-2xl border border-mint shadow-sm">
+            <h3 class="font-bold text-forest mb-2">اشتراكات نشطة</h3>
+            <p id="subActiveCount" class="text-3xl font-extrabold text-forest">—</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-coral shadow-sm">
+            <h3 class="font-bold text-coral mb-2">اشتراكات منتهية</h3>
+            <p id="subExpiredCount" class="text-3xl font-extrabold text-coral">—</p>
+          </div>
+          <div class="bg-white p-6 rounded-2xl border border-mist shadow-sm">
+            <h3 class="font-bold text-obsidian mb-2">تنتهي قريباً (7 أيام)</h3>
+            <p id="subSoonCount" class="text-3xl font-extrabold text-obsidian">—</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
+          <h3 class="font-bold mb-4">تنبيهات الاشتراكات القريبة من الانتهاء</h3>
+          <div id="soonListContainer" class="space-y-2">
+            <!-- Filled via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. View: Alerts -->
+      <div id="view-alerts" class="view-section max-w-3xl mx-auto">
+        <div class="bg-white rounded-2xl border border-mist shadow-card overflow-hidden">
+          <div class="p-6 border-b border-mist flex justify-between items-center">
+            <div>
+              <h2 class="text-lg font-bold">مركز التنبيهات (الجلسة الحالية)</h2>
+              <p class="text-sm text-slate">تنبيهات الأحداث التي تمت منذ تسجيل الدخول</p>
+            </div>
+            <button onclick="clearAlerts()" class="text-sm text-slate hover:text-coral transition">مسح الكل</button>
+          </div>
+          <div id="alertsList" class="divide-y divide-mist/50 max-h-[60vh] overflow-y-auto">
+            <!-- Filled via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. View: Reports -->
+      <div id="view-reports" class="view-section max-w-4xl mx-auto">
+        <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
+          <h2 class="text-lg font-bold mb-4">تصدير التقارير</h2>
+          <p class="text-sm text-slate mb-6">يمكنك تصدير البيانات المحملة حالياً. التصدير يعتمد على البيانات المتاحة في الجلسة الحالية.</p>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button onclick="exportCSV(state.users, 'all_users')" class="flex items-center justify-between p-4 bg-pearl hover:bg-mist/50 border border-mist rounded-xl transition text-right">
+              <div>
+                <p class="font-bold">جميع المستخدمين</p>
+                <p class="text-xs text-slate mt-1">تصدير كامل القائمة</p>
+              </div>
+              <svg class="w-5 h-5 text-slate" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            </button>
+            <button onclick="exportCSV(state.users.filter(u => { const e = parseDate(u.subscriptionEndDate); return e && e > new Date(); }), 'active_users')" class="flex items-center justify-between p-4 bg-pearl hover:bg-mist/50 border border-mist rounded-xl transition text-right">
+              <div>
+                <p class="font-bold">المستخدمون النشطون</p>
+                <p class="text-xs text-slate mt-1">الاشتراكات الفعالة فقط</p>
+              </div>
+              <svg class="w-5 h-5 text-slate" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            </button>
+            <button onclick="exportCSV(state.users.filter(u => { const e = parseDate(u.subscriptionEndDate); return !e || e <= new Date(); }), 'expired_users')" class="flex items-center justify-between p-4 bg-pearl hover:bg-mist/50 border border-mist rounded-xl transition text-right">
+              <div>
+                <p class="font-bold">الاشتراكات المنتهية</p>
+                <p class="text-xs text-slate mt-1">المستخدمون ذوو الاشتراكات المنتهية</p>
+              </div>
+              <svg class="w-5 h-5 text-slate" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            </button>
+            <button onclick="exportCSV(state.filtered, 'filtered_users')" class="flex items-center justify-between p-4 bg-pearl hover:bg-mist/50 border border-mist rounded-xl transition text-right">
+              <div>
+                <p class="font-bold">نتائج البحث الحالية</p>
+                <p class="text-xs text-slate mt-1">ما يظهر في الجدول الآن</p>
+              </div>
+              <svg class="w-5 h-5 text-slate" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Placeholder for Settings (Requires Backend) -->
+      <div id="view-settings" class="view-section max-w-2xl mx-auto">
+        <div class="bg-white rounded-2xl border border-mist shadow-card p-12 text-center">
+          <div class="w-16 h-16 mx-auto rounded-full bg-pearl flex items-center justify-center text-slate mb-4">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </div>
+          <h2 class="text-xl font-bold mb-2">إعدادات النظام</h2>
+          <p class="text-slate mb-6">تتطلب هذه الصفحة تطوير مسارات API في الخادم لإدارة الصلاحيات وإعدادات النظام. لم يتم اختلاق بيانات وهمية.</p>
+        </div>
+      </div>
+
+    </main>
   </div>
 </div>
 
-<!-- ============ Modal: تفاصيل المستخدم ============ -->
-<div id="userModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+<!-- ================= Modals & Toasts ================= -->
+
+<!-- Modal: User Profile -->
+<div id="userModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onclick="closeModal('userModal')"></div>
-  <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-slide-up">
+  <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-md p-6 animate-slide-up">
     <div class="flex items-start justify-between mb-6">
       <div>
-        <h3 class="text-lg font-bold">تفاصيل المستخدم</h3>
-        <p class="text-sm text-slate">معلومات الحساب والاشتراك</p>
+        <h3 class="text-lg font-bold">ملف المستخدم</h3>
+        <p class="text-sm text-slate">تفاصيل الحساب والاشتراك</p>
       </div>
-      <button onclick="closeModal('userModal')" class="p-2 rounded-lg hover:bg-pearl transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
+      <button onclick="closeModal('userModal')" class="p-2 rounded-lg hover:bg-pearl transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div id="userModalBody"></div>
     <div class="flex gap-2 mt-6">
-      <button id="userModalRenewBtn" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition">تجديد الاشتراك</button>
-      <button id="userModalResetBtn" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition">إعادة تعيين كلمة المرور</button>
+      <button id="userModalRenewBtn" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition">تجديد</button>
+      <button id="userModalResetBtn" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist">تغيير المرور</button>
     </div>
   </div>
 </div>
 
-<!-- ============ Modal: تجديد الاشتراك ============ -->
-<div id="renewModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+<!-- Modal: Renew -->
+<div id="renewModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onclick="closeModal('renewModal')"></div>
-  <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-slide-up">
+  <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-md p-6 animate-slide-up">
     <div class="flex items-start justify-between mb-6">
       <div>
         <h3 class="text-lg font-bold">تجديد الاشتراك</h3>
         <p class="text-sm text-slate">أضف مدة جديدة لاشتراك المستخدم</p>
       </div>
-      <button onclick="closeModal('renewModal')" class="p-2 rounded-lg hover:bg-pearl transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
+      <button onclick="closeModal('renewModal')" class="p-2 rounded-lg hover:bg-pearl transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
-
     <label class="block text-sm font-medium mb-1.5">رقم الهاتف</label>
-    <input id="renewPhone" type="text" inputmode="tel" placeholder="مثال: 9665xxxxxxxx"
-           class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-4 text-obsidian transition">
-
-    <label class="block text-sm font-medium mb-1.5">مدة التجديد</label>
+    <input id="renewPhone" type="text" inputmode="tel" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-4 text-obsidian transition">
+    <label class="block text-sm font-medium mb-1.5">المدة</label>
     <select id="renewDays" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-6 text-obsidian transition">
-      <option value="30">شهر واحد (30 يوم)</option>
+      <option value="30">شهر (30 يوم)</option>
       <option value="90">3 أشهر (90 يوم)</option>
       <option value="180">6 أشهر (180 يوم)</option>
-      <option value="365">سنة كاملة (365 يوم)</option>
+      <option value="365">سنة (365 يوم)</option>
     </select>
-
     <div class="flex gap-2">
-      <button onclick="closeModal('renewModal')" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition">إلغاء</button>
-      <button onclick="submitRenew()" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition">تأكيد التجديد</button>
+      <button onclick="closeModal('renewModal')" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist">إلغاء</button>
+      <button id="renewSubmitBtn" onclick="submitRenew()" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition flex justify-center items-center">
+        <span id="renewBtnText">تأكيد</span>
+        <svg id="renewSpinner" class="w-4 h-4 animate-spin hidden ml-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+      </button>
     </div>
   </div>
 </div>
 
-<!-- ============ Modal: إعادة تعيين كلمة المرور ============ -->
-<div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+<!-- Modal: Reset Password -->
+<div id="resetModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onclick="closeModal('resetModal')"></div>
-  <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 animate-slide-up">
+  <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-md p-6 animate-slide-up">
     <div class="flex items-start justify-between mb-6">
       <div>
         <h3 class="text-lg font-bold">إعادة تعيين كلمة المرور</h3>
         <p class="text-sm text-slate">تعيين كلمة مرور جديدة للمستخدم</p>
       </div>
-      <button onclick="closeModal('resetModal')" class="p-2 rounded-lg hover:bg-pearl transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      <button onclick="closeModal('resetModal')" class="p-2 rounded-lg hover:bg-pearl transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <label class="block text-sm font-medium mb-1.5">رقم الهاتف</label>
+    <input id="resetPhone" type="text" inputmode="tel" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-4 text-obsidian transition">
+    <label class="block text-sm font-medium mb-1.5">كلمة المرور الجديدة</label>
+    <div class="relative mb-6">
+      <input id="resetPassword" type="password" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition pl-10">
+      <button type="button" onclick="togglePasswordVisibility('resetPassword', 'eyeIconReset')" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate hover:text-obsidian">
+        <svg id="eyeIconReset" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
     </div>
-
-    <label class="block text-sm font-medium mb-1.5">رقم الهاتف</label>
-    <input id="resetPhone" type="text" inputmode="tel" placeholder="رقم الهاتف"
-           class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-4 text-obsidian transition">
-
-    <label class="block text-sm font-medium mb-1.5">كلمة المرور الجديدة</label>
-    <input id="resetPassword" type="text" placeholder="كلمة المرور الجديدة"
-           class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-2 text-obsidian transition">
-    <p class="text-xs text-slate mb-6">شارك هذه الكلمة مع المستخدم ثم اطلب منه تغييرها.</p>
-
     <div class="flex gap-2">
-      <button onclick="closeModal('resetModal')" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition">إلغاء</button>
-      <button onclick="submitReset()" class="flex-1 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition">تأكيد التغيير</button>
+      <button onclick="closeModal('resetModal')" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist">إلغاء</button>
+      <button id="resetSubmitBtn" onclick="submitReset()" class="flex-1 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition flex justify-center items-center">
+        <span id="resetBtnText">تغيير</span>
+        <svg id="resetSpinner" class="w-4 h-4 animate-spin hidden ml-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+      </button>
     </div>
   </div>
 </div>
 
-<!-- ============ Modal: تأكيد الإجراء الحساس ============ -->
-<div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+<!-- Modal: Confirm Action -->
+<div id="confirmModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-obsidian/50 backdrop-blur-sm" onclick="closeConfirm()"></div>
-  <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 animate-slide-up">
-    <div class="w-12 h-12 rounded-full bg-coral/10 text-coral flex items-center justify-center mb-4">
-      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/>
-      </svg>
+  <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-sm p-6 animate-slide-up text-center">
+    <div class="w-12 h-12 rounded-full bg-coral/10 text-coral flex items-center justify-center mx-auto mb-4">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>
     </div>
     <h3 id="confirmTitle" class="font-bold mb-2">تأكيد</h3>
     <p id="confirmMessage" class="text-sm text-slate mb-6"></p>
     <div class="flex gap-2">
-      <button onclick="closeConfirm()" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition">إلغاء</button>
+      <button onclick="closeConfirm()" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist">إلغاء</button>
       <button id="confirmOkBtn" class="flex-1 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition">تأكيد</button>
     </div>
   </div>
 </div>
 
 <!-- Toasts -->
-<div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-[70] space-y-2 w-[calc(100%-3rem)] sm:w-auto"></div>
+<div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-[80] space-y-2 w-[calc(100%-3rem)] sm:w-auto"></div>
 
 <script>
-/* ==================================================================
-   NOVENT AETHER 2050 — Admin
-   ملاحظة أمان: حماية API الفعلية يجب أن تكون على الخادم.
-   إخفاء الواجهة هنا ليس بديلاً عن التحقق من الـ token في الـ server.
-   ================================================================== */
-
+/* ======================= App State & Config ======================= */
 const API_URL = 'https://novent-server.onrender.com/api';
 let adminToken = localStorage.getItem('adminToken');
-
 const api = axios.create({ baseURL: API_URL });
+
 api.interceptors.request.use(cfg => {
   if (adminToken) cfg.headers.Authorization = `Bearer ${adminToken}`;
   return cfg;
@@ -405,57 +543,130 @@ const state = {
   selectedUser: null,
   search: '',
   filter: 'all',
+  alerts: [],
+  currentView: 'overview',
+  lastUpdated: null
 };
 
 let searchTimer = null;
 let confirmCallback = null;
+let distChart = null;
 
-/* ---------------- Helpers ---------------- */
-function getInitial(name) {
-  const s = (name || '').trim();
-  return s ? s.charAt(0).toUpperCase() : '?';
-}
+/* ======================= Helpers ======================= */
 function parseDate(v) {
   if (!v) return null;
   const d = new Date(v);
   return isNaN(d.getTime()) ? null : d;
 }
 function formatDate(d) {
+  if (!d) return '—';
   return new Intl.DateTimeFormat('ar-EG', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
 }
 function daysBetween(a, b) {
   return Math.ceil((a.getTime() - b.getTime()) / (1000 * 60 * 60 * 24));
 }
+function getInitial(name) {
+  const s = (name || '').trim();
+  return s ? s.charAt(0).toUpperCase() : '?';
+}
+function togglePasswordVisibility(inputId, iconId) {
+  const input = document.getElementById(inputId);
+  const icon = document.getElementById(iconId);
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+  } else {
+    input.type = 'password';
+    icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+  }
+}
 
-/* ---------------- Toasts ---------------- */
+/* ======================= Toasts & Alerts ======================= */
 function showToast(message, type = 'success') {
   const c = document.getElementById('toastContainer');
   const t = document.createElement('div');
-  t.className = 'flex items-center gap-3 px-4 py-3 rounded-xl bg-white shadow-2xl border text-sm font-medium animate-slide-up ' +
-    (type === 'success' ? 'border-mint/50' : 'border-coral/50');
-
-  const icon = document.createElement('div');
-  icon.className = 'w-6 h-6 rounded-full flex items-center justify-center shrink-0 ' +
-    (type === 'success' ? 'bg-mint/20 text-forest' : 'bg-coral/15 text-coral');
-  icon.innerHTML = type === 'success'
+  t.className = `flex items-center gap-3 px-4 py-3 rounded-xl bg-white shadow-modal border text-sm font-medium animate-slide-up ${type === 'success' ? 'border-mint/50' : 'border-coral/50'}`;
+  
+  const iconWrap = document.createElement('div');
+  iconWrap.className = `w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${type === 'success' ? 'bg-mint/20 text-forest' : 'bg-coral/15 text-coral'}`;
+  iconWrap.innerHTML = type === 'success' 
     ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'
     : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-
+  
   const txt = document.createElement('span');
   txt.textContent = message;
   txt.className = 'text-obsidian';
-
-  t.append(icon, txt);
+  
+  t.append(iconWrap, txt);
   c.appendChild(t);
   setTimeout(() => {
-    t.style.transition = 'opacity .25s, transform .25s';
     t.style.opacity = '0';
     t.style.transform = 'translateY(8px)';
-    setTimeout(() => t.remove(), 260);
-  }, 3600);
+    t.style.transition = 'all 0.3s';
+    setTimeout(() => t.remove(), 300);
+  }, 3500);
 }
 
-/* ---------------- Modals ---------------- */
+function addAlert(type, title, message, user = null) {
+  state.alerts.unshift({
+    id: Date.now(),
+    type, // success, warning, error, info
+    title,
+    message,
+    user,
+    time: new Date()
+  });
+  renderAlerts();
+}
+
+function renderAlerts() {
+  const list = document.getElementById('alertsList');
+  const badge = document.getElementById('alertBadge');
+  const dot = document.getElementById('topbarAlertDot');
+  
+  list.innerHTML = '';
+  if (state.alerts.length === 0) {
+    list.innerHTML = '<div class="p-8 text-center text-slate text-sm">لا توجد تنبيهات في الجلسة الحالية</div>';
+    badge.classList.add('hidden');
+    dot.classList.add('hidden');
+    return;
+  }
+
+  badge.textContent = state.alerts.length;
+  badge.classList.remove('hidden');
+  dot.classList.remove('hidden');
+
+  state.alerts.forEach(alert => {
+    const item = document.createElement('div');
+    item.className = 'p-4 flex gap-3 hover:bg-pearl/50 transition';
+    
+    let iconColor = 'text-forest bg-mint/20';
+    if (alert.type === 'error') iconColor = 'text-coral bg-coral/10';
+    if (alert.type === 'warning') iconColor = 'text-yellow-600 bg-yellow-100';
+
+    const timeStr = new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit' }).format(alert.time);
+
+    item.innerHTML = `
+      <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${iconColor}">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-bold text-obsidian">${alert.title}</p>
+        <p class="text-xs text-slate mt-0.5">${alert.message}</p>
+        ${alert.user ? `<p class="text-xs text-forest mt-1 font-mono">${alert.user}</p>` : ''}
+      </div>
+      <div class="text-[10px] text-slate whitespace-nowrap">${timeStr}</div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function clearAlerts() {
+  state.alerts = [];
+  renderAlerts();
+}
+
+/* ======================= Modals & Confirm ======================= */
 function openModal(id) {
   const m = document.getElementById(id);
   m.classList.remove('hidden');
@@ -491,24 +702,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-/* ---------------- Sidebar ---------------- */
-function toggleSidebar(open) {
-  const sb = document.getElementById('sidebar');
-  const ov = document.getElementById('sidebarOverlay');
-  if (open) {
-    sb.classList.remove('translate-x-full');
-    ov.classList.remove('hidden');
-  } else {
-    sb.classList.add('translate-x-full');
-    ov.classList.add('hidden');
-  }
-}
-function scrollToSection(id) {
-  const el = document.getElementById(id);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-/* ---------------- Auth ---------------- */
+/* ======================= Auth ======================= */
 async function loginAdmin() {
   const username = document.getElementById('adminUsername').value.trim();
   const password = document.getElementById('adminPassword').value;
@@ -523,8 +717,10 @@ async function loginAdmin() {
 
   const btn = document.getElementById('loginBtn');
   const txt = document.getElementById('loginBtnText');
+  const spinner = document.getElementById('loginSpinner');
   btn.disabled = true;
   txt.textContent = 'جارٍ الدخول...';
+  spinner.classList.remove('hidden');
 
   try {
     const res = await axios.post(`${API_URL}/admin/login`, { username, password });
@@ -532,6 +728,7 @@ async function loginAdmin() {
     localStorage.setItem('adminToken', adminToken);
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
+    addAlert('success', 'تسجيل دخول', 'تم تسجيل الدخول بنجاح إلى النظام.');
     await loadData();
   } catch (err) {
     errEl.textContent = err.response?.data?.message || 'بيانات الدخول غير صحيحة.';
@@ -539,6 +736,7 @@ async function loginAdmin() {
   } finally {
     btn.disabled = false;
     txt.textContent = 'دخول آمن';
+    spinner.classList.add('hidden');
   }
 }
 
@@ -556,61 +754,129 @@ function logout() {
   });
 }
 
-/* ---------------- Data ---------------- */
+/* ======================= Navigation ======================= */
+function navigateTo(viewId, btnElement) {
+  document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+  const target = document.getElementById(`view-${viewId}`);
+  if (target) target.classList.add('active');
+
+  document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+  if (btnElement) btnElement.classList.add('active');
+
+  const titles = {
+    overview: { t: 'نظرة عامة', d: 'ملخص أداء المنصة' },
+    analytics: { t: 'التحليلات', d: 'مؤشرات الأداء والرسوم البيانية' },
+    users: { t: 'المستخدمون', d: 'إدارة حسابات المستخدمين' },
+    subscriptions: { t: 'الاشتراكات', d: 'إدارة الاشتراكات والتنبيهات' },
+    alerts: { t: 'التنبيهات', d: 'مركز التنبيهات والأحداث' },
+    reports: { t: 'التقارير', d: 'تصدير البيانات والتقارير' },
+    settings: { t: 'الإعدادات', d: 'إعدادات النظام والصلاحيات' }
+  };
+  
+  if (titles[viewId]) {
+    document.getElementById('pageTitle').textContent = titles[viewId].t;
+    document.getElementById('pageDesc').textContent = titles[viewId].d;
+  }
+
+  state.currentView = viewId;
+  if (window.innerWidth < 1024) toggleSidebar(false);
+}
+
+function toggleSidebar(open) {
+  const sb = document.getElementById('sidebar');
+  const ov = document.getElementById('sidebarOverlay');
+  if (open) {
+    sb.classList.remove('translate-x-full');
+    ov.classList.remove('hidden');
+  } else {
+    sb.classList.add('translate-x-full');
+    ov.classList.add('hidden');
+  }
+}
+
+/* ======================= Data Fetching ======================= */
 async function loadData() {
+  const icon = document.getElementById('refreshIcon');
+  icon.classList.add('animate-spin');
+  
   try {
     const [statsRes, usersRes] = await Promise.all([
       api.get('/admin/stats'),
       api.get('/admin/users'),
     ]);
 
-    state.stats.totalUsers  = Number(statsRes.data?.totalUsers)  || 0;
+    state.stats.totalUsers = Number(statsRes.data?.totalUsers) || 0;
     state.stats.activeUsers = Number(statsRes.data?.activeUsers) || 0;
 
     const list = Array.isArray(usersRes.data) ? usersRes.data
                : Array.isArray(usersRes.data?.users) ? usersRes.data.users
                : [];
-    state.users = list;
-
-    computeDerived();
-    renderStats();
-    applyFilters();
+    
+    // Attach mock endpoints safely
+    state.users = list.map(u => ({ ...u, isSuspended: false })); // Placeholder if backend adds suspend
+    
+    processData();
+    updateUI();
+    state.lastUpdated = new Date();
+    document.getElementById('lastUpdated').textContent = `آخر تحديث: ${new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit' }).format(state.lastUpdated)}`;
+    
   } catch (err) {
     if (err.response?.status !== 401) {
       showToast('تعذّر تحميل البيانات. تحقّق من الاتصال.', 'error');
+      addAlert('error', 'فشل الاتصال', 'تعذر جلب البيانات من الخادم.');
     }
+  } finally {
+    setTimeout(() => icon.classList.remove('animate-spin'), 500);
   }
 }
 
-function computeDerived() {
+function processData() {
   const now = new Date();
   const soonBoundary = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   let expired = 0, soon = 0;
-  for (const u of state.users) {
+  
+  state.users.forEach(u => {
     const end = parseDate(u.subscriptionEndDate);
-    if (!end) { expired++; continue; }
+    if (!end) { expired++; return; }
     if (end <= now) expired++;
     else if (end <= soonBoundary) soon++;
-  }
+  });
+  
   state.stats.expired = expired;
   state.stats.soon = soon;
+  applyFilters();
 }
 
-function renderStats() {
-  document.getElementById('statTotal').textContent   = state.stats.totalUsers;
-  document.getElementById('statActive').textContent  = state.stats.activeUsers;
+function updateUI() {
+  // Overview
+  document.getElementById('statTotal').textContent = state.stats.totalUsers;
+  document.getElementById('statActive').textContent = state.stats.activeUsers;
   document.getElementById('statExpired').textContent = state.stats.expired;
-  document.getElementById('statSoon').textContent    = state.stats.soon;
+  document.getElementById('statSoon').textContent = state.stats.soon;
+
+  // Analytics
+  const activityRate = state.stats.totalUsers > 0 ? Math.round((state.stats.activeUsers / state.stats.totalUsers) * 100) : 0;
+  document.getElementById('kpiActivity').textContent = `${activityRate}%`;
+  document.getElementById('kpiTotal').textContent = state.stats.totalUsers;
+
+  // Subscriptions
+  document.getElementById('subActiveCount').textContent = state.stats.activeUsers;
+  document.getElementById('subExpiredCount').textContent = state.stats.expired;
+  document.getElementById('subSoonCount').textContent = state.stats.soon;
+
+  renderSoonList();
+  renderCharts();
+  renderTable();
 }
 
-/* ---------------- Filters & render ---------------- */
+/* ======================= Filtering & Rendering ======================= */
 document.getElementById('searchInput').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
   const val = e.target.value;
   searchTimer = setTimeout(() => {
     state.search = val;
     applyFilters();
-  }, 180);
+  }, 200);
 });
 
 document.getElementById('statusFilter').addEventListener('change', (e) => {
@@ -638,16 +904,14 @@ function applyFilters() {
     return true;
   });
 
-  document.getElementById('usersCount').textContent =
-    `${state.filtered.length} من ${state.users.length} مستخدم`;
-
+  document.getElementById('usersCount').textContent = `${state.filtered.length} مستخدم`;
   renderTable();
 }
 
 function renderTable() {
   const tbody = document.getElementById('usersTableBody');
-  const empty = document.getElementById('emptyState');
-  tbody.innerHTML = ''; // تفريغ آمن
+  const empty = document.getElementById('emptyStateUsers');
+  tbody.innerHTML = ''; 
 
   if (state.filtered.length === 0) {
     empty.classList.remove('hidden');
@@ -657,65 +921,65 @@ function renderTable() {
 
   const now = new Date();
 
-  for (const u of state.filtered) {
+  state.filtered.forEach(u => {
     const tr = document.createElement('tr');
-    tr.className = 'border-t border-mist/70 hover:bg-pearl/60 transition cursor-pointer';
-    tr.addEventListener('click', (e) => {
+    tr.className = 'hover:bg-pearl/50 transition cursor-pointer';
+    tr.onclick = (e) => {
       if (e.target.closest('button')) return;
-      openUserDetails(u);
-    });
+      openUserProfile(u);
+    };
 
-    /* Name */
+    // Name
     const tdName = document.createElement('td');
-    tdName.className = 'px-4 sm:px-6 py-4';
-    const nameWrap = document.createElement('div');
-    nameWrap.className = 'flex items-center gap-3 min-w-0';
+    tdName.className = 'px-6 py-3';
+    const wrap = document.createElement('div');
+    wrap.className = 'flex items-center gap-3';
     const av = document.createElement('div');
-    av.className = 'w-9 h-9 rounded-full bg-forest/5 text-forest font-bold flex items-center justify-center text-sm shrink-0';
+    av.className = 'w-8 h-8 rounded-full bg-forest/5 text-forest font-bold flex items-center justify-center text-xs shrink-0';
     av.textContent = getInitial(u.name);
     const nameTxt = document.createElement('div');
-    nameTxt.className = 'font-medium truncate max-w-[12rem]';
+    nameTxt.className = 'font-medium text-obsidian';
     nameTxt.textContent = u.name || 'بدون اسم';
-    nameWrap.append(av, nameTxt);
-    tdName.appendChild(nameWrap);
+    wrap.append(av, nameTxt);
+    tdName.appendChild(wrap);
     tr.appendChild(tdName);
 
-    /* Phone */
+    // Phone
     const tdPhone = document.createElement('td');
-    tdPhone.className = 'px-4 sm:px-6 py-4 font-mono text-sm text-slate whitespace-nowrap';
+    tdPhone.className = 'px-6 py-3 font-mono text-slate';
     tdPhone.textContent = u.phone || '—';
     tr.appendChild(tdPhone);
 
-    /* Status */
+    // Status
     const tdStatus = document.createElement('td');
-    tdStatus.className = 'px-4 sm:px-6 py-4';
+    tdStatus.className = 'px-6 py-3';
     const end = parseDate(u.subscriptionEndDate);
     const isActive = end && end > now;
     const badge = document.createElement('span');
     if (isActive) {
-      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mint/15 text-forest text-xs font-medium';
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mint/15 text-forest text-[11px] font-bold';
       badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-mint"></span>نشط';
     } else {
-      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-coral/10 text-coral text-xs font-medium';
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-coral/10 text-coral text-[11px] font-bold';
       badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-coral"></span>منتهي';
     }
     tdStatus.appendChild(badge);
     tr.appendChild(tdStatus);
 
-    /* End date */
+    // End Date
     const tdEnd = document.createElement('td');
-    tdEnd.className = 'px-4 sm:px-6 py-4 text-sm text-slate whitespace-nowrap hidden md:table-cell';
-    tdEnd.textContent = end ? formatDate(end) : 'لا يوجد';
+    tdEnd.className = 'px-6 py-3 text-slate hidden md:table-cell';
+    tdEnd.textContent = end ? formatDate(end) : '—';
     tr.appendChild(tdEnd);
 
-    /* Remaining */
+    // Remaining
     const tdRemain = document.createElement('td');
-    tdRemain.className = 'px-4 sm:px-6 py-4 text-sm whitespace-nowrap hidden sm:table-cell';
+    tdRemain.className = 'px-6 py-3 hidden sm:table-cell font-medium';
     if (end) {
       const d = daysBetween(end, now);
       if (d > 0) {
         tdRemain.textContent = `${d} يوم`;
-        tdRemain.classList.add('text-forest', 'font-medium');
+        tdRemain.classList.add('text-forest');
       } else {
         tdRemain.textContent = `منتهٍ منذ ${Math.abs(d)} يوم`;
         tdRemain.classList.add('text-coral');
@@ -726,34 +990,98 @@ function renderTable() {
     }
     tr.appendChild(tdRemain);
 
-    /* Actions */
+    // Actions
     const tdActions = document.createElement('td');
-    tdActions.className = 'px-4 sm:px-6 py-4';
-    const wrap = document.createElement('div');
-    wrap.className = 'flex items-center gap-1';
+    tdActions.className = 'px-6 py-3 text-left';
+    const actionWrap = document.createElement('div');
+    actionWrap.className = 'flex items-center justify-end gap-1';
 
     const renewBtn = document.createElement('button');
-    renewBtn.title = 'تجديد الاشتراك';
-    renewBtn.className = 'p-2 rounded-lg text-slate hover:bg-mint/15 hover:text-forest transition';
-    renewBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/></svg>';
-    renewBtn.addEventListener('click', () => openRenewModal(u));
+    renewBtn.className = 'p-1.5 rounded-lg text-slate hover:bg-mint/20 hover:text-forest transition';
+    renewBtn.title = 'تجديد';
+    renewBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+    renewBtn.onclick = () => openRenewModal(u);
 
     const resetBtn = document.createElement('button');
-    resetBtn.title = 'إعادة تعيين كلمة المرور';
-    resetBtn.className = 'p-2 rounded-lg text-slate hover:bg-coral/10 hover:text-coral transition';
-    resetBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.5-8.5M18 5l3 3M16 7l2 2"/></svg>';
-    resetBtn.addEventListener('click', () => openResetModal(u));
+    resetBtn.className = 'p-1.5 rounded-lg text-slate hover:bg-coral/10 hover:text-coral transition';
+    resetBtn.title = 'تغيير كلمة المرور';
+    resetBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';
+    resetBtn.onclick = () => openResetModal(u);
 
-    wrap.append(renewBtn, resetBtn);
-    tdActions.appendChild(wrap);
+    actionWrap.append(renewBtn, resetBtn);
+    tdActions.appendChild(actionWrap);
     tr.appendChild(tdActions);
 
     tbody.appendChild(tr);
-  }
+  });
 }
 
-/* ---------------- User details ---------------- */
-function openUserDetails(user) {
+function renderSoonList() {
+  const container = document.getElementById('soonListContainer');
+  container.innerHTML = '';
+  const now = new Date();
+  const soonBoundary = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  
+  const soonUsers = state.users.filter(u => {
+    const end = parseDate(u.subscriptionEndDate);
+    return end && end > now && end <= soonBoundary;
+  });
+
+  if (soonUsers.length === 0) {
+    container.innerHTML = '<p class="text-sm text-slate">لا توجد اشتراكات تنتهي خلال الأيام السبعة القادمة.</p>';
+    return;
+  }
+
+  soonUsers.forEach(u => {
+    const end = parseDate(u.subscriptionEndDate);
+    const days = daysBetween(end, now);
+    const row = document.createElement('div');
+    row.className = 'flex items-center justify-between p-3 bg-pearl rounded-xl border border-mist';
+    
+    const info = document.createElement('div');
+    info.className = 'flex items-center gap-3';
+    info.innerHTML = `<span class="font-medium">${u.name}</span> <span class="text-xs text-slate font-mono">${u.phone}</span>`;
+    
+    const badge = document.createElement('span');
+    badge.className = 'text-xs font-bold text-coral bg-coral/10 px-2 py-1 rounded-lg';
+    badge.textContent = `متبقي ${days} يوم`;
+
+    row.append(info, badge);
+    container.appendChild(row);
+  });
+}
+
+/* ======================= Charts ======================= */
+function renderCharts() {
+  const ctx = document.getElementById('chartDistribution');
+  if (!ctx) return;
+
+  if (distChart) distChart.destroy();
+
+  distChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['نشط', 'منتهي', 'ينتهي قريباً'],
+      datasets: [{
+        data: [state.stats.activeUsers, state.stats.expired, state.stats.soon],
+        backgroundColor: ['#45E6B0', '#FF747B', '#183B35'],
+        borderWidth: 0,
+        hoverOffset: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '70%',
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { family: 'Tajawal' }, usePointStyle: true } }
+      }
+    }
+  });
+}
+
+/* ======================= User Actions ======================= */
+function openUserProfile(user) {
   state.selectedUser = user;
   const body = document.getElementById('userModalBody');
   body.innerHTML = '';
@@ -762,54 +1090,35 @@ function openUserDetails(user) {
   const end = parseDate(user.subscriptionEndDate);
   const isActive = end && end > now;
 
-  /* Avatar + name */
   const head = document.createElement('div');
   head.className = 'flex flex-col items-center text-center mb-6';
-  const av = document.createElement('div');
-  av.className = 'w-16 h-16 rounded-full bg-forest text-mint font-bold flex items-center justify-center text-2xl mb-3';
-  av.textContent = getInitial(user.name);
-  const nm = document.createElement('div');
-  nm.className = 'text-lg font-bold';
-  nm.textContent = user.name || 'بدون اسم';
-  head.append(av, nm);
+  head.innerHTML = `
+    <div class="w-16 h-16 rounded-full bg-forest text-mint font-bold flex items-center justify-center text-2xl mb-3">${getInitial(user.name)}</div>
+    <div class="text-lg font-bold">${user.name || 'بدون اسم'}</div>
+  `;
   body.appendChild(head);
 
-  /* Rows */
   const rows = document.createElement('div');
   rows.className = 'space-y-2';
-
-  const addRow = (label, value, opts = {}) => {
+  
+  const addRow = (label, value, colorClass = 'text-obsidian') => {
     const row = document.createElement('div');
-    row.className = 'flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-pearl/70';
-
-    const l = document.createElement('span');
-    l.className = 'text-sm text-slate';
-    l.textContent = label;
-
-    const v = document.createElement('span');
-    v.className = 'text-sm font-medium ' + (opts.className || 'text-obsidian');
-    v.textContent = value;
-
-    row.append(l, v);
+    row.className = 'flex items-center justify-between px-4 py-2.5 bg-pearl rounded-lg border border-mist';
+    row.innerHTML = `<span class="text-sm text-slate">${label}</span><span class="text-sm font-bold ${colorClass}">${value}</span>`;
     rows.appendChild(row);
   };
 
   addRow('رقم الهاتف', user.phone || '—');
-  addRow('الحالة', isActive ? 'نشط' : 'منتهي',
-    { className: isActive ? 'text-forest' : 'text-coral' });
+  addRow('الحالة', isActive ? 'نشط' : 'منتهي', isActive ? 'text-forest' : 'text-coral');
   addRow('تاريخ الانتهاء', end ? formatDate(end) : 'لا يوجد');
-
+  
   if (end) {
     const d = daysBetween(end, now);
-    addRow('المتبقي', d > 0 ? `${d} يوم` : `منتهٍ منذ ${Math.abs(d)} يوم`,
-      { className: d > 0 ? 'text-forest' : 'text-coral' });
-  } else {
-    addRow('المتبقي', '—');
+    addRow('المتبقي', d > 0 ? `${d} يوم` : `منتهٍ منذ ${Math.abs(d)} يوم`, d > 0 ? 'text-forest' : 'text-coral');
   }
 
   body.appendChild(rows);
 
-  /* Wire modal action buttons */
   document.getElementById('userModalRenewBtn').onclick = () => {
     closeModal('userModal');
     openRenewModal(user);
@@ -822,10 +1131,8 @@ function openUserDetails(user) {
   openModal('userModal');
 }
 
-/* ---------------- Renew ---------------- */
 function openRenewModal(user = null) {
-  const phoneInput = document.getElementById('renewPhone');
-  phoneInput.value = user ? (user.phone || '') : '';
+  document.getElementById('renewPhone').value = user ? (user.phone || '') : '';
   document.getElementById('renewDays').value = '30';
   openModal('renewModal');
 }
@@ -836,23 +1143,27 @@ function submitRenew() {
 
   if (!phone) return showToast('يرجى إدخال رقم الهاتف.', 'error');
 
-  customConfirm(
-    'تأكيد التجديد',
-    `سيتم تجديد اشتراك الرقم ${phone} لمدة ${days} يوم. هل تريد المتابعة؟`,
-    async () => {
-      try {
-        const res = await api.post('/admin/renew', { phone, days: Number(days) });
-        closeModal('renewModal');
-        showToast(res.data?.message || 'تم تجديد الاشتراك بنجاح.', 'success');
-        await loadData();
-      } catch (err) {
-        showToast(err.response?.data?.message || 'تعذّر تجديد الاشتراك.', 'error');
-      }
+  customConfirm('تأكيد التجديد', `سيتم تجديد اشتراك الرقم ${phone} لمدة ${days} يوم.`, async () => {
+    const btn = document.getElementById('renewSubmitBtn');
+    const txt = document.getElementById('renewBtnText');
+    const sp = document.getElementById('renewSpinner');
+    btn.disabled = true; txt.textContent = 'جارٍ...'; sp.classList.remove('hidden');
+
+    try {
+      const res = await api.post('/admin/renew', { phone, days: Number(days) });
+      closeModal('renewModal');
+      showToast(res.data?.message || 'تم التجديد بنجاح.', 'success');
+      addAlert('success', 'تجديد ناجح', `تم تجديد اشتراك ${phone} لمدة ${days} يوم.`, phone);
+      await loadData();
+    } catch (err) {
+      showToast(err.response?.data?.message || 'تعذّر التجديد.', 'error');
+      addAlert('error', 'فشل التجديد', `تعذر تجديد اشتراك ${phone}.`, phone);
+    } finally {
+      btn.disabled = false; txt.textContent = 'تأكيد'; sp.classList.add('hidden');
     }
-  );
+  });
 }
 
-/* ---------------- Reset password ---------------- */
 function openResetModal(user = null) {
   document.getElementById('resetPhone').value = user ? (user.phone || '') : '';
   document.getElementById('resetPassword').value = '';
@@ -863,44 +1174,80 @@ function submitReset() {
   const phone = document.getElementById('resetPhone').value.trim();
   const newPassword = document.getElementById('resetPassword').value;
 
-  if (!phone || !newPassword) {
-    return showToast('يرجى إكمال جميع الحقول.', 'error');
-  }
-  if (newPassword.length < 6) {
-    return showToast('كلمة المرور يجب ألا تقل عن 6 أحرف.', 'error');
-  }
+  if (!phone || !newPassword) return showToast('يرجى إكمال الحقول.', 'error');
+  if (newPassword.length < 6) return showToast('كلمة المرور يجب ألا تقل عن 6 أحرف.', 'error');
 
-  customConfirm(
-    'تأكيد تغيير كلمة المرور',
-    `سيتم تعيين كلمة مرور جديدة للرقم ${phone}. هل تريد المتابعة؟`,
-    async () => {
-      try {
-        const res = await api.post('/admin/reset-password', { phone, newPassword });
-        document.getElementById('resetPassword').value = '';
-        closeModal('resetModal');
-        showToast(res.data?.message || 'تم تغيير كلمة المرور بنجاح.', 'success');
-      } catch (err) {
-        showToast(err.response?.data?.message || 'تعذّر تغيير كلمة المرور.', 'error');
-      }
+  customConfirm('تأكيد التغيير', `سيتم تعيين كلمة مرور جديدة للرقم ${phone}.`, async () => {
+    const btn = document.getElementById('resetSubmitBtn');
+    const txt = document.getElementById('resetBtnText');
+    const sp = document.getElementById('resetSpinner');
+    btn.disabled = true; txt.textContent = 'جارٍ...'; sp.classList.remove('hidden');
+
+    try {
+      const res = await api.post('/admin/reset-password', { phone, newPassword });
+      closeModal('resetModal');
+      showToast(res.data?.message || 'تم تغيير كلمة المرور بنجاح.', 'success');
+      addAlert('success', 'تغيير كلمة المرور', `تم تغيير كلمة مرور ${phone}.`, phone);
+    } catch (err) {
+      showToast(err.response?.data?.message || 'تعذّر التغيير.', 'error');
+    } finally {
+      btn.disabled = false; txt.textContent = 'تغيير'; sp.classList.add('hidden');
     }
-  );
+  });
 }
 
-/* ---------------- Boot ---------------- */
+/* ======================= Export CSV ======================= */
+function exportCSV(data, filename) {
+  if (!data || data.length === 0) return showToast('لا توجد بيانات للتصدير.', 'error');
+  
+  const headers = ['الاسم', 'رقم الهاتف', 'تاريخ انتهاء الاشتراك', 'الحالة', 'المدة المتبقية'];
+  const now = new Date();
+  
+  const rows = data.map(u => {
+    const end = parseDate(u.subscriptionEndDate);
+    const isActive = end && end > now;
+    let remain = '—';
+    if (end) {
+      const d = daysBetween(end, now);
+      remain = d > 0 ? `${d} يوم` : `منتهي`;
+    }
+    return [
+      u.name || '',
+      u.phone || '',
+      end ? formatDate(end) : 'لا يوجد',
+      isActive ? 'نشط' : 'منتهي',
+      remain
+    ];
+  });
+
+  let csvContent = '\uFEFF'; // BOM for UTF-8
+  csvContent += headers.join(',') + '\n';
+  rows.forEach(row => {
+    csvContent += row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',') + '\n';
+  });
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `NOVENT_${filename}_${new Date().toISOString().split('T')[0]}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showToast('تم تصدير الملف بنجاح.', 'success');
+}
+
+/* ======================= Boot ======================= */
 async function boot() {
   if (!adminToken) return;
   try {
-    // تحقّق صامت من صلاحية الجلسة قبل إظهار الواجهة
     await api.get('/admin/stats');
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
+    addAlert('info', 'جلسة مستعادة', 'تم استعادة الجلسة السابقة.');
     await loadData();
   } catch (err) {
-    if (err.response && err.response.status === 401) {
-      // interceptor تكفّل بالتنظيف
-      return;
-    }
-    // خطأ شبكة — نعرض الواجهة على أي حال ليتمكن المدير من إعادة المحاولة
+    if (err.response && err.response.status === 401) return;
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
     await loadData();
