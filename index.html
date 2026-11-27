@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOVENT Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+        body { font-family: 'Tajawal', sans-serif; background-color: #121A25; color: #E2E8F0; }
+    </style>
+</head>
+<body class="antialiased min-h-screen p-6">
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="loginScreen" class="max-w-md mx-auto mt-20 bg-gray-800 p-8 rounded-xl shadow-lg border border-gray-700">
+        <h2 class="text-2xl font-bold text-center text-cyan-400 mb-6">بوابة إدارة NOVENT</h2>
+        <input type="text" id="adminUsername" placeholder="اسم المستخدم (Admin User)" class="w-full bg-gray-900 border border-gray-600 rounded p-3 mb-4 text-white focus:outline-none focus:border-cyan-500">
+        <input type="password" id="adminPassword" placeholder="كلمة مرور المدير" class="w-full bg-gray-900 border border-gray-600 rounded p-3 mb-6 text-white focus:outline-none focus:border-cyan-500">
+        <button onclick="loginAdmin()" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded transition">دخول آمن</button>
+        <p id="loginError" class="text-red-500 text-center mt-4 hidden">بيانات الدخول غير صحيحة</p>
+    </div>
+
+    <!-- لوحة التحكم -->
+    <div id="dashboardScreen" class="hidden max-w-6xl mx-auto">
+        <header class="flex justify-between items-center mb-8 border-b border-gray-700 pb-4">
+            <h1 class="text-3xl font-bold text-cyan-400">NOVENT Admin</h1>
+            <button onclick="logout()" class="text-red-400 hover:text-red-300">تسجيل خروج</button>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow">
+                <h3 class="text-gray-400 text-sm mb-2">إجمالي المستخدمين</h3>
+                <p id="totalUsers" class="text-4xl font-bold text-white">0</p>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow">
+                <h3 class="text-gray-400 text-sm mb-2">الاشتراكات النشطة</h3>
+                <p id="activeUsers" class="text-4xl font-bold text-green-400">0</p>
+            </div>
+        </div>
+
+        <div class="bg-gray-800 rounded-xl border border-gray-700 shadow overflow-hidden mb-8">
+            <div class="p-6 border-b border-gray-700">
+                <h2 class="text-xl font-bold text-white">إدارة المستخدمين</h2>
+            </div>
+            <div class="p-6 bg-gray-900">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div class="border border-gray-700 p-4 rounded-lg">
+                        <h3 class="text-lg font-bold text-cyan-400 mb-2">تجديد اشتراك</h3>
+                        <input type="text" id="renewPhone" placeholder="رقم الهاتف" class="w-full bg-gray-800 border border-gray-600 rounded p-2 mb-2 text-white">
+                        <select id="renewDays" class="w-full bg-gray-800 border border-gray-600 rounded p-2 mb-2 text-white">
+                            <option value="30">شهر (30 يوم)</option>
+                            <option value="90">3 أشهر (90 يوم)</option>
+                            <option value="365">سنة (365 يوم)</option>
+                        </select>
+                        <button onclick="renewSubscription()" class="w-full bg-green-600 hover:bg-green-500 text-white py-2 rounded">تجديد</button>
+                    </div>
+                    <div class="border border-gray-700 p-4 rounded-lg">
+                        <h3 class="text-lg font-bold text-cyan-400 mb-2">استعادة كلمة المرور</h3>
+                        <input type="text" id="resetPhone" placeholder="رقم الهاتف" class="w-full bg-gray-800 border border-gray-600 rounded p-2 mb-2 text-white">
+                        <input type="text" id="newPassword" placeholder="كلمة المرور الجديدة" class="w-full bg-gray-800 border border-gray-600 rounded p-2 mb-2 text-white">
+                        <button onclick="resetPassword()" class="w-full bg-yellow-600 hover:bg-yellow-500 text-white py-2 rounded">تغيير</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-gray-800 rounded-xl border border-gray-700 shadow overflow-x-auto">
+            <table class="w-full text-right">
+                <thead class="bg-gray-900 text-gray-400">
+                    <tr>
+                        <th class="p-4">الاسم</th>
+                        <th class="p-4">رقم الهاتف</th>
+                        <th class="p-4">تاريخ الانتهاء</th>
+                        <th class="p-4">إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody" class="divide-y divide-gray-700">
+                    <!-- سيتم تعبئتها بالجافاسكريبت -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://novent-server.onrender.com/api'; 
+        let adminToken = localStorage.getItem('adminToken');
+
+        async function loginAdmin() {
+            const username = document.getElementById('adminUsername').value;
+            const password = document.getElementById('adminPassword').value;
+            try {
+                const res = await axios.post(`${API_URL}/admin/login`, { username, password });
+                adminToken = res.data.token;
+                localStorage.setItem('adminToken', adminToken);
+                showDashboard();
+            } catch (err) {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('adminToken');
+            location.reload();
+        }
+
+        async function showDashboard() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('dashboardScreen').classList.remove('hidden');
+            
+            const config = { headers: { Authorization: `Bearer ${adminToken}` } };
+            
+            try {
+                const stats = await axios.get(`${API_URL}/admin/stats`, config);
+                document.getElementById('totalUsers').innerText = stats.data.totalUsers;
+                document.getElementById('activeUsers').innerText = stats.data.activeUsers;
+
+                const users = await axios.get(`${API_URL}/admin/users`, config);
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = '';
+                users.data.forEach(user => {
+                    const endDate = user.subscriptionEndDate ? new Date(user.subscriptionEndDate).toLocaleDateString('ar-EG') : 'لا يوجد';
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-gray-700 transition">
+                            <td class="p-4">${user.name}</td>
+                            <td class="p-4 font-mono">${user.phone}</td>
+                            <td class="p-4">${endDate}</td>
+                            <td class="p-4">
+                                <button onclick="document.getElementById('renewPhone').value='${user.phone}'" class="text-cyan-400 hover:underline">تحديد للتجديد</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                if(err.response && err.response.status === 401) logout();
+            }
+        }
+
+        async function renewSubscription() {
+            const phone = document.getElementById('renewPhone').value;
+            const days = document.getElementById('renewDays').value;
+            if(!phone) return alert('أدخل رقم الهاتف');
+            try {
+                const res = await axios.post(`${API_URL}/admin/renew`, { phone, days }, { headers: { Authorization: `Bearer ${adminToken}` } });
+                alert(res.data.message);
+                showDashboard();
+            } catch (err) {
+                alert(err.response?.data?.message || 'حدث خطأ');
+            }
+        }
+
+        async function resetPassword() {
+            const phone = document.getElementById('resetPhone').value;
+            const newPassword = document.getElementById('newPassword').value;
+            if(!phone || !newPassword) return alert('أكمل البيانات');
+            try {
+                const res = await axios.post(`${API_URL}/admin/reset-password`, { phone, newPassword }, { headers: { Authorization: `Bearer ${adminToken}` } });
+                alert(res.data.message);
+                document.getElementById('newPassword').value = '';
+            } catch (err) {
+                alert(err.response?.data?.message || 'حدث خطأ');
+            }
+        }
+
+        if(adminToken) showDashboard();
+    </script>
+</body>
+</html>
