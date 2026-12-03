@@ -552,9 +552,8 @@ const state = {
 let searchTimer = null;
 let confirmCallback = null;
 let distChart = null;
-let distChart = null;
 let statusChart = null;
-let growthChart = null; // متغيرات جديدة  
+let growthChart = null; // متغيرات المخططات
 
 /* ======================= Helpers ======================= */
 function parseDate(v) {
@@ -822,8 +821,7 @@ async function loadData() {
                : Array.isArray(usersRes.data?.users) ? usersRes.data.users
                : [];
     
-    // Attach mock endpoints safely
-    state.users = list.map(u => ({ ...u, isSuspended: false })); // Placeholder if backend adds suspend
+    state.users = list.map(u => ({ ...u, isSuspended: false }));
     
     processData();
     updateUI();
