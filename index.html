@@ -270,11 +270,12 @@ tailwind.config = {
           </div>
         </div>
         <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
-  <h3 class="font-bold mb-4">نمو التسجيلات (آخر 7 أيام)</h3>
-  <div class="h-64 relative">
-    <canvas id="chartGrowth"></canvas>
-  </div>
-</div>
+          <h3 class="font-bold mb-4">نمو التسجيلات (آخر 7 أيام)</h3>
+          <div class="h-64 relative">
+            <canvas id="chartGrowth"></canvas>
+          </div>
+        </div>
+      </div>
 
       <!-- 3. View: Users -->
       <div id="view-users" class="view-section max-w-7xl mx-auto">
@@ -543,7 +544,7 @@ const state = {
   selectedUser: null,
   search: '',
   filter: 'all',
-  growthData: [], // <--- تم إضافة هذا السطر لحفظ بيانات نمو التسجيلات
+  growthData: [], // لحفظ بيانات نمو التسجيلات
   alerts: [],
   currentView: 'overview',
   lastUpdated: null
@@ -806,7 +807,7 @@ async function loadData() {
     const [statsRes, usersRes, growthRes] = await Promise.all([
       api.get('/admin/stats'),
       api.get('/admin/users'),
-      api.get('/admin/analytics/growth') // <--- إضافة طلب بيانات النمو
+      api.get('/admin/analytics/growth') // طلب بيانات النمو
     ]);
 
     state.stats.totalUsers = Number(statsRes.data?.totalUsers) || 0;
