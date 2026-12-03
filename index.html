@@ -238,14 +238,17 @@ tailwind.config = {
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- البطاقة الأولى: توزيع الاشتراكات -->
           <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
             <h3 class="font-bold mb-4">توزيع الاشتراكات</h3>
             <div class="h-64 relative"><canvas id="chartDistribution"></canvas></div>
           </div>
+          
+          <!-- البطاقة الثانية: حالة المستخدمين (تم تفعيلها بمخطط شريطي) -->
           <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
-            <h3 class="font-bold mb-4">حالة المستخدمين</h3>
-            <div class="h-64 relative flex items-center justify-center">
-              <p class="text-slate text-sm text-center">التحليلات التاريخية لنمو المستخدمين تتطلب بيانات من الخادم. <br><span class="text-xs">تم عرض التوزيع الحالي فقط.</span></p>
+            <h3 class="font-bold mb-4">حالة المستخدمين (مخطط شريطي)</h3>
+            <div class="h-64 relative">
+              <canvas id="chartUserStatus"></canvas>
             </div>
           </div>
         </div>
@@ -267,14 +270,11 @@ tailwind.config = {
           </div>
         </div>
         <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
-          <h3 class="font-bold mb-4">نمو التسجيلات (غير متاح)</h3>
-          <div class="h-64 bg-pearl rounded-xl border border-mist border-dashed flex flex-col items-center justify-center text-slate">
-            <svg class="w-10 h-10 mb-2 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 12v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2"/><path d="M3 12h18"/><path d="M7 12v9M17 12v9M11 12v9M15 12v9"/></svg>
-            <p class="text-sm font-medium">تحتاج بيانات تاريخية من الخادم (createdAt)</p>
-            <p class="text-xs mt-1">لا يمكن اختلاق أرقام النمو</p>
-          </div>
-        </div>
-      </div>
+  <h3 class="font-bold mb-4">نمو التسجيلات (آخر 7 أيام)</h3>
+  <div class="h-64 relative">
+    <canvas id="chartGrowth"></canvas>
+  </div>
+</div>
 
       <!-- 3. View: Users -->
       <div id="view-users" class="view-section max-w-7xl mx-auto">
@@ -543,6 +543,7 @@ const state = {
   selectedUser: null,
   search: '',
   filter: 'all',
+  growthData: [], // <--- تم إضافة هذا السطر لحفظ بيانات نمو التسجيلات
   alerts: [],
   currentView: 'overview',
   lastUpdated: null
@@ -551,6 +552,9 @@ const state = {
 let searchTimer = null;
 let confirmCallback = null;
 let distChart = null;
+let distChart = null;
+let statusChart = null;
+let growthChart = null; // متغيرات جديدة  
 
 /* ======================= Helpers ======================= */
 function parseDate(v) {
@@ -799,14 +803,20 @@ async function loadData() {
   const icon = document.getElementById('refreshIcon');
   icon.classList.add('animate-spin');
   
-  try {
-    const [statsRes, usersRes] = await Promise.all([
+   try {
+    const [statsRes, usersRes, growthRes] = await Promise.all([
       api.get('/admin/stats'),
       api.get('/admin/users'),
+      api.get('/admin/analytics/growth') // <--- إضافة طلب بيانات النمو
     ]);
 
     state.stats.totalUsers = Number(statsRes.data?.totalUsers) || 0;
     state.stats.activeUsers = Number(statsRes.data?.activeUsers) || 0;
+    state.stats.expired = Number(statsRes.data?.expired) || 0;
+    state.stats.soon = Number(statsRes.data?.soon) || 0;
+
+    // حفظ بيانات النمو القادمة من السيرفر
+    state.growthData = growthRes.data || [];
 
     const list = Array.isArray(usersRes.data) ? usersRes.data
                : Array.isArray(usersRes.data?.users) ? usersRes.data.users
@@ -1053,33 +1063,86 @@ function renderSoonList() {
 
 /* ======================= Charts ======================= */
 function renderCharts() {
-  const ctx = document.getElementById('chartDistribution');
-  if (!ctx) return;
-
-  if (distChart) distChart.destroy();
-
-  distChart = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: ['نشط', 'منتهي', 'ينتهي قريباً'],
-      datasets: [{
-        data: [state.stats.activeUsers, state.stats.expired, state.stats.soon],
-        backgroundColor: ['#45E6B0', '#FF747B', '#183B35'],
-        borderWidth: 0,
-        hoverOffset: 4
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '70%',
-      plugins: {
-        legend: { position: 'bottom', labels: { font: { family: 'Tajawal' }, usePointStyle: true } }
+  // 1. المخطط الدائري (توزيع الاشتراكات)
+  const ctxDist = document.getElementById('chartDistribution');
+  if (ctxDist) {
+    if (distChart) distChart.destroy();
+    distChart = new Chart(ctxDist, {
+      type: 'doughnut',
+      data: {
+        labels: ['نشط', 'منتهي', 'ينتهي قريباً'],
+        datasets: [{
+          data: [state.stats.activeUsers, state.stats.expired, state.stats.soon],
+          backgroundColor: ['#45E6B0', '#FF747B', '#183B35'],
+          borderWidth: 0,
+          hoverOffset: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '70%',
+        plugins: {
+          legend: { position: 'bottom', labels: { font: { family: 'Tajawal' }, usePointStyle: true } }
+        }
       }
-    }
-  });
-}
+    });
+  }
 
+  // 2. المخطط الشريطي (حالة المستخدمين)
+  const ctxStatus = document.getElementById('chartUserStatus');
+  if (ctxStatus) {
+    if (statusChart) statusChart.destroy();
+    statusChart = new Chart(ctxStatus, {
+      type: 'bar',
+      data: {
+        labels: ['نشط', 'منتهي', 'ينتهي قريباً'],
+        datasets: [{
+          label: 'عدد المستخدمين',
+          data: [state.stats.activeUsers, state.stats.expired, state.stats.soon],
+          backgroundColor: ['#45E6B0', '#FF747B', '#183B35'],
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  // 3. المخطط الخطي (نمو التسجيلات - آخر 7 أيام)
+  const ctxGrowth = document.getElementById('chartGrowth');
+  if (ctxGrowth && state.growthData) {
+    if (growthChart) growthChart.destroy();
+    
+    // تحويل التاريخ ليظهر بالشكل (شهر-يوم) مثلاً 05-24
+    const labels = state.growthData.map(item => item._id.substring(5)); 
+    const data = state.growthData.map(item => item.count);
+
+    growthChart = new Chart(ctxGrowth, {
+      type: 'line',
+      data: {
+        labels: labels.length ? labels : ['لا يوجد بيانات'],
+        datasets: [{
+          label: 'عدد المسجلين الجدد',
+          data: data.length ? data : [0],
+          borderColor: '#45E6B0',
+          backgroundColor: 'rgba(69,230,176,0.1)',
+          fill: true,
+          tension: 0.4, // لجعل الخط منحني وجميل
+          pointBackgroundColor: '#183B35'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+}
 /* ======================= User Actions ======================= */
 function openUserProfile(user) {
   state.selectedUser = user;
