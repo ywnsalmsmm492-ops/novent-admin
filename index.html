@@ -144,6 +144,10 @@ tailwind.config = {
         </div>
         <span id="alertBadge" class="bg-coral text-white text-[10px] font-bold px-2 py-0.5 rounded-full hidden">0</span>
       </a>
+      <a href="#" onclick="navigateTo('sessions', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span>الجلسات النشطة</span>
+      </a>
       <a href="#" onclick="navigateTo('reports', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
         <span>التقارير والتصدير</span>
@@ -366,6 +370,40 @@ tailwind.config = {
         </div>
       </div>
 
+            <!-- 5.5 View: Sessions -->
+      <div id="view-sessions" class="view-section max-w-7xl mx-auto">
+        <div class="bg-white rounded-2xl border border-mist shadow-card overflow-hidden flex flex-col h-[calc(100vh-8rem)]">
+          <div class="p-4 sm:p-6 border-b border-mist flex justify-between items-center shrink-0">
+            <div>
+              <h2 class="text-lg font-bold">الجلسات النشطة</h2>
+              <p id="sessionsCount" class="text-sm text-slate">—</p>
+            </div>
+            <button onclick="loadSessions()" class="flex items-center gap-2 text-sm font-medium bg-forest hover:bg-obsidian text-white px-4 py-2 rounded-xl transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg>
+              تحديث
+            </button>
+          </div>
+          <div class="overflow-auto flex-1">
+            <table class="w-full text-right text-sm">
+              <thead class="bg-pearl/80 text-slate text-xs sticky top-0 z-10">
+                <tr>
+                  <th class="px-6 py-3 font-medium">المستخدم</th>
+                  <th class="px-6 py-3 font-medium hidden md:table-cell">رقم الحساب</th>
+                  <th class="px-6 py-3 font-medium">رقم الواتساب</th>
+                  <th class="px-6 py-3 font-medium">الحالة</th>
+                  <th class="px-6 py-3 font-medium hidden lg:table-cell">آخر جلسة</th>
+                  <th class="px-6 py-3 font-medium text-left">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="sessionsTableBody" class="divide-y divide-mist/50"></tbody>
+            </table>
+            <div id="emptyStateSessions" class="hidden p-12 text-center">
+              <p class="font-medium">لا توجد جلسات نشطة حالياً</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 6. View: Reports -->
       <div id="view-reports" class="view-section max-w-4xl mx-auto">
         <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
@@ -434,12 +472,11 @@ tailwind.config = {
       <button onclick="closeModal('userModal')" class="p-2 rounded-lg hover:bg-pearl transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div id="userModalBody"></div>
-    <div class="flex gap-2 mt-6">
+        <div class="flex gap-2 mt-6">
       <button id="userModalRenewBtn" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition">تجديد</button>
       <button id="userModalResetBtn" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist">تغيير المرور</button>
+      <button id="userModalSuspendBtn" class="flex-1 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition">إيقاف</button>
     </div>
-  </div>
-</div>
 
 <!-- Modal: Renew -->
 <div id="renewModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
@@ -454,13 +491,14 @@ tailwind.config = {
     </div>
     <label class="block text-sm font-medium mb-1.5">رقم الهاتف</label>
     <input id="renewPhone" type="text" inputmode="tel" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-4 text-obsidian transition">
-    <label class="block text-sm font-medium mb-1.5">المدة</label>
-    <select id="renewDays" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-6 text-obsidian transition">
-      <option value="30">شهر (30 يوم)</option>
-      <option value="90">3 أشهر (90 يوم)</option>
-      <option value="180">6 أشهر (180 يوم)</option>
-      <option value="365">سنة (365 يوم)</option>
-    </select>
+        <label class="block text-sm font-medium mb-1.5">المدة (بالأيام)</label>
+    <div class="flex gap-2 mb-3">
+      <button type="button" onclick="setRenewDays(30)" class="flex-1 bg-pearl hover:bg-mint/20 border border-mist hover:border-mint rounded-lg py-2 text-xs font-medium transition">30</button>
+      <button type="button" onclick="setRenewDays(90)" class="flex-1 bg-pearl hover:bg-mint/20 border border-mist hover:border-mint rounded-lg py-2 text-xs font-medium transition">90</button>
+      <button type="button" onclick="setRenewDays(180)" class="flex-1 bg-pearl hover:bg-mint/20 border border-mist hover:border-mint rounded-lg py-2 text-xs font-medium transition">180</button>
+      <button type="button" onclick="setRenewDays(365)" class="flex-1 bg-pearl hover:bg-mint/20 border border-mist hover:border-mint rounded-lg py-2 text-xs font-medium transition">365</button>
+    </div>
+    <input id="renewDays" type="number" min="1" max="3650" value="30" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-6 text-obsidian transition" placeholder="عدد الأيام">
     <div class="flex gap-2">
       <button onclick="closeModal('renewModal')" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist">إلغاء</button>
       <button id="renewSubmitBtn" onclick="submitRenew()" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition flex justify-center items-center">
@@ -544,8 +582,9 @@ const state = {
   selectedUser: null,
   search: '',
   filter: 'all',
-  growthData: [], // لحفظ بيانات نمو التسجيلات
+  growthData: [],
   alerts: [],
+  sessions: [],
   currentView: 'overview',
   lastUpdated: null
 };
@@ -767,12 +806,13 @@ function navigateTo(viewId, btnElement) {
   document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
   if (btnElement) btnElement.classList.add('active');
 
-  const titles = {
+    const titles = {
     overview: { t: 'نظرة عامة', d: 'ملخص أداء المنصة' },
     analytics: { t: 'التحليلات', d: 'مؤشرات الأداء والرسوم البيانية' },
     users: { t: 'المستخدمون', d: 'إدارة حسابات المستخدمين' },
     subscriptions: { t: 'الاشتراكات', d: 'إدارة الاشتراكات والتنبيهات' },
     alerts: { t: 'التنبيهات', d: 'مركز التنبيهات والأحداث' },
+    sessions: { t: 'الجلسات النشطة', d: 'جلسات الواتساب المباشرة' },
     reports: { t: 'التقارير', d: 'تصدير البيانات والتقارير' },
     settings: { t: 'الإعدادات', d: 'إعدادات النظام والصلاحيات' }
   };
@@ -782,10 +822,21 @@ function navigateTo(viewId, btnElement) {
     document.getElementById('pageDesc').textContent = titles[viewId].d;
   }
 
-  state.currentView = viewId;
+    state.currentView = viewId;
+
+  if (viewId === 'sessions') {
+    loadSessions();
+    if (!sessionsInterval) {
+      sessionsInterval = setInterval(() => {
+        if (state.currentView === 'sessions') loadSessions();
+      }, 5000);
+    }
+  } else {
+    if (sessionsInterval) { clearInterval(sessionsInterval); sessionsInterval = null; }
+  }
+
   if (window.innerWidth < 1024) toggleSidebar(false);
 }
-
 function toggleSidebar(open) {
   const sb = document.getElementById('sidebar');
   const ov = document.getElementById('sidebarOverlay');
@@ -823,6 +874,11 @@ async function loadData() {
                : [];
     
     state.users = list.map(u => ({ ...u, isSuspended: false }));
+    
+        try {
+      const sessRes = await api.get('/admin/sessions');
+      state.sessions = sessRes.data.sessions || [];
+    } catch (_) {}
     
     processData();
     updateUI();
@@ -946,9 +1002,15 @@ function renderTable() {
     const av = document.createElement('div');
     av.className = 'w-8 h-8 rounded-full bg-forest/5 text-forest font-bold flex items-center justify-center text-xs shrink-0';
     av.textContent = getInitial(u.name);
-    const nameTxt = document.createElement('div');
+       const nameTxt = document.createElement('div');
     nameTxt.className = 'font-medium text-obsidian';
     nameTxt.textContent = u.name || 'بدون اسم';
+    if (u.isSuspended) {
+      const susp = document.createElement('span');
+      susp.className = 'inline-block mr-2 px-1.5 py-0.5 rounded bg-coral/10 text-coral text-[10px] font-bold';
+      susp.textContent = 'موقوف';
+      nameTxt.appendChild(susp);
+    }
     wrap.append(av, nameTxt);
     tdName.appendChild(wrap);
     tr.appendChild(tdName);
@@ -1017,7 +1079,15 @@ function renderTable() {
     resetBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';
     resetBtn.onclick = () => openResetModal(u);
 
-    actionWrap.append(renewBtn, resetBtn);
+       const suspendBtn = document.createElement('button');
+    suspendBtn.className = `p-1.5 rounded-lg transition ${u.isSuspended ? 'text-mint hover:bg-mint/20' : 'text-coral hover:bg-coral/10'}`;
+    suspendBtn.title = u.isSuspended ? 'تفعيل' : 'إيقاف';
+    suspendBtn.innerHTML = u.isSuspended 
+      ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>'
+      : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>';
+    suspendBtn.onclick = () => toggleSuspend(u);
+
+    actionWrap.append(renewBtn, resetBtn, suspendBtn);
     tdActions.appendChild(actionWrap);
     tr.appendChild(tdActions);
 
@@ -1181,14 +1251,26 @@ function openUserProfile(user) {
 
   body.appendChild(rows);
 
-  document.getElementById('userModalRenewBtn').onclick = () => {
-    closeModal('userModal');
-    openRenewModal(user);
-  };
-  document.getElementById('userModalResetBtn').onclick = () => {
-    closeModal('userModal');
-    openResetModal(user);
-  };
+    // Session info
+  const session = (state.sessions || []).find(s => s.userId === user._id);
+  if (session) {
+    const sMap = { connected: 'متصل', awaiting_scan: 'بانتظار المسح', connecting: 'جاري الاتصال', needs_reauth: 'يحتاج إعادة ربط', failed: 'فشل', disconnected: 'غير متصل' };
+    const sColors = { connected: 'text-forest', awaiting_scan: 'text-yellow-600', connecting: 'text-blue-600', needs_reauth: 'text-coral', failed: 'text-coral', disconnected: 'text-slate' };
+    addRow('حالة الواتساب', sMap[session.status] || session.status, sColors[session.status] || '');
+    if (session.linkedPhone) addRow('رقم الواتساب', session.linkedPhone);
+  }
+  if (user.isSuspended) {
+    addRow('الحالة الإدارية', 'موقوف', 'text-coral');
+    if (user.suspendedReason) addRow('سبب الإيقاف', user.suspendedReason);
+  }
+
+  document.getElementById('userModalRenewBtn').onclick = () => { closeModal('userModal'); openRenewModal(user); };
+  document.getElementById('userModalResetBtn').onclick = () => { closeModal('userModal'); openResetModal(user); };
+  document.getElementById('userModalSuspendBtn').onclick = () => { closeModal('userModal'); toggleSuspend(user); };
+  
+  const suspBtn = document.getElementById('userModalSuspendBtn');
+  suspBtn.textContent = user.isSuspended ? 'تفعيل الحساب' : 'إيقاف الحساب';
+  suspBtn.className = `flex-1 py-2.5 rounded-xl font-medium transition ${user.isSuspended ? 'bg-mint hover:bg-mint/90 text-forest' : 'bg-coral hover:bg-coral/90 text-white'}`;
 
   openModal('userModal');
 }
@@ -1201,10 +1283,11 @@ function openRenewModal(user = null) {
 
 function submitRenew() {
   const phone = document.getElementById('renewPhone').value.trim();
-  const days = document.getElementById('renewDays').value;
+  const days = parseInt(document.getElementById('renewDays').value, 10);
 
   if (!phone) return showToast('يرجى إدخال رقم الهاتف.', 'error');
-
+  if (!days || days < 1 || days > 3650) return showToast('المدة يجب أن تكون بين 1 و 3650 يوم.', 'error');
+  
   customConfirm('تأكيد التجديد', `سيتم تجديد اشتراك الرقم ${phone} لمدة ${days} يوم.`, async () => {
     const btn = document.getElementById('renewSubmitBtn');
     const txt = document.getElementById('renewBtnText');
@@ -1257,7 +1340,107 @@ function submitReset() {
     }
   });
 }
+/* ======================= Suspend / Activate ======================= */
+async function toggleSuspend(user) {
+  const willSuspend = !user.isSuspended;
+  const action = willSuspend ? 'إيقاف' : 'تفعيل';
+  customConfirm(
+    `${action} الحساب`,
+    `هل تريد ${action} حساب ${user.name} (${user.phone})؟${willSuspend ? ' سيتم فصل جلسة الواتساب فوراً.' : ''}`,
+    async () => {
+      try {
+        await api.post(`/admin/users/${user._id}/suspend`, {
+          suspended: willSuspend,
+          reason: willSuspend ? 'موقوف من لوحة التحكم' : null
+        });
+        showToast(`تم ${action} الحساب بنجاح.`, 'success');
+        addAlert('success', `${action} حساب`, `${action} حساب ${user.phone}.`, user.phone);
+        await loadData();
+      } catch (err) {
+        showToast(err.response?.data?.message || `تعذّر ${action}.`, 'error');
+      }
+    }
+  );
+}
 
+/* ======================= Sessions ======================= */
+let sessionsInterval = null;
+
+async function loadSessions() {
+  try {
+    const res = await api.get('/admin/sessions');
+    state.sessions = res.data.sessions || [];
+    renderSessions();
+  } catch (err) {
+    if (err.response?.status !== 401) showToast('تعذّر تحميل الجلسات.', 'error');
+  }
+}
+
+function renderSessions() {
+  const tbody = document.getElementById('sessionsTableBody');
+  const empty = document.getElementById('emptyStateSessions');
+  const countEl = document.getElementById('sessionsCount');
+  if (!tbody) return;
+  
+  tbody.innerHTML = '';
+  const sessions = state.sessions || [];
+  countEl.textContent = `${sessions.length} جلسة`;
+  
+  if (sessions.length === 0) { empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  
+  const statusMap = {
+    connected: { label: 'متصل', class: 'bg-mint/15 text-forest', dot: 'bg-mint' },
+    awaiting_scan: { label: 'بانتظار المسح', class: 'bg-yellow-100 text-yellow-700', dot: 'bg-yellow-500' },
+    connecting: { label: 'جاري الاتصال', class: 'bg-blue-100 text-blue-700', dot: 'bg-blue-500' },
+    needs_reauth: { label: 'يحتاج إعادة ربط', class: 'bg-coral/15 text-coral', dot: 'bg-coral' },
+    failed: { label: 'فشل', class: 'bg-coral/15 text-coral', dot: 'bg-coral' },
+    disconnected: { label: 'غير متصل', class: 'bg-mist text-slate', dot: 'bg-slate' }
+  };
+  
+  sessions.forEach(s => {
+    const st = statusMap[s.status] || statusMap.disconnected;
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-pearl/50 transition';
+    const lastSession = s.lastSessionAt ? new Intl.DateTimeFormat('ar-EG', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+    }).format(new Date(s.lastSessionAt)) : '—';
+    
+    tr.innerHTML = `
+      <td class="px-6 py-3">
+        <div class="font-medium text-obsidian">${s.userName}</div>
+        ${s.isSuspended ? '<span class="text-[10px] text-coral font-bold">موقوف</span>' : ''}
+      </td>
+      <td class="px-6 py-3 text-slate font-mono text-xs hidden md:table-cell">${s.phone}</td>
+      <td class="px-6 py-3 text-slate font-mono text-xs">${s.linkedPhone || '—'}</td>
+      <td class="px-6 py-3">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${st.class} text-[11px] font-bold">
+          <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>${st.label}
+        </span>
+      </td>
+      <td class="px-6 py-3 text-slate text-xs hidden lg:table-cell">${lastSession}</td>
+      <td class="px-6 py-3 text-left">
+        <button class="p-1.5 rounded-lg text-slate hover:bg-coral/10 hover:text-coral transition" data-uid="${s.userId}" title="فصل الجلسة">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </td>
+    `;
+    tr.querySelector('button[data-uid]').onclick = () => forceDisconnect(s.userId, s.userName);
+    tbody.appendChild(tr);
+  });
+}
+
+async function forceDisconnect(userId, userName) {
+  customConfirm('فصل الجلسة', `هل تريد فصل جلسة الواتساب الخاصة بـ ${userName}؟ سيحتاج إلى مسح الباركود من جديد.`, async () => {
+    try {
+      await api.post(`/admin/sessions/${userId}/disconnect`);
+      showToast('تم فصل الجلسة.', 'success');
+      await loadSessions();
+    } catch (err) { showToast('تعذّر فصل الجلسة.', 'error'); }
+  });
+}
+
+function setRenewDays(n) { document.getElementById('renewDays').value = n; }
 /* ======================= Export CSV ======================= */
 function exportCSV(data, filename) {
   if (!data || data.length === 0) return showToast('لا توجد بيانات للتصدير.', 'error');
