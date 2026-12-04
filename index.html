@@ -47,12 +47,12 @@ tailwind.config = {
   .animate-fade-in { animation: fade-in .2s ease both; }
   .animate-slide-up { animation: slide-up .3s ease both; }
   .skeleton { animation: pulse-soft 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite; background-color: #DCE5E2; border-radius: 0.5rem; }
-  input:focus, select:focus, button:focus-visible { outline: none; }
+  input:focus, select:focus, button:focus-visible, textarea:focus { outline: none; }
   .focus-ring:focus { box-shadow: 0 0 0 3px rgba(69,230,176,.30); border-color: #45E6B0; }
-  
+
   .view-section { display: none; }
   .view-section.active { display: block; animation: fade-in .3s ease; }
-  
+
   .nav-link { transition: all 0.2s; }
   .nav-link.active { background-color: rgba(255,255,255,0.1); color: white; font-weight: 500; }
   .nav-link.active svg { color: #45E6B0; }
@@ -101,11 +101,9 @@ tailwind.config = {
 
 <!-- ================= التطبيق ================= -->
 <div id="app" class="hidden h-full flex overflow-hidden">
-  
-  <!-- Sidebar Overlay -->
+
   <div id="sidebarOverlay" class="fixed inset-0 bg-obsidian/40 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity" onclick="toggleSidebar(false)"></div>
 
-  <!-- Sidebar (Right) -->
   <aside id="sidebar" class="fixed right-0 lg:relative h-full w-72 bg-forest text-white flex flex-col z-50 translate-x-full lg:translate-x-0 transition-transform duration-300 shrink-0 border-l border-forest/20 shadow-2xl lg:shadow-none">
     <div class="p-6 border-b border-white/10 flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-mint flex items-center justify-center text-forest font-extrabold text-lg">N</div>
@@ -135,6 +133,10 @@ tailwind.config = {
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
         <span>الاشتراكات</span>
       </a>
+      <a href="#" onclick="navigateTo('broadcast', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+        <span>إشعار جماعي</span>
+      </a>
 
       <p class="px-4 text-xs font-bold text-white/40 mb-2 mt-6">النظام</p>
       <a href="#" onclick="navigateTo('alerts', this)" class="nav-link flex items-center justify-between px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
@@ -152,10 +154,6 @@ tailwind.config = {
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
         <span>التقارير والتصدير</span>
       </a>
-      <a href="#" onclick="navigateTo('settings', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white opacity-50 cursor-not-allowed" title="يتطلب دعم Backend">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>الإعدادات (قريباً)</span>
-      </a>
     </nav>
 
     <div class="p-4 border-t border-white/10 bg-forest/50">
@@ -172,9 +170,7 @@ tailwind.config = {
     </div>
   </aside>
 
-  <!-- Main Content Area -->
   <div class="flex-1 flex flex-col min-w-0 bg-pearl">
-    <!-- Topbar -->
     <header class="sticky top-0 z-30 bg-pearl/80 backdrop-blur-md border-b border-mist h-16 shrink-0">
       <div class="flex items-center justify-between px-4 sm:px-6 h-full">
         <div class="flex items-center gap-3">
@@ -204,13 +200,11 @@ tailwind.config = {
       </div>
     </header>
 
-    <!-- Views Container -->
     <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-      
-      <!-- 1. View: Overview -->
+
+      <!-- ===== Overview ===== -->
       <div id="view-overview" class="view-section active max-w-7xl mx-auto space-y-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- Stat Cards -->
           <div class="bg-white rounded-2xl p-5 border border-mist shadow-card">
             <div class="flex items-center justify-between mb-2">
               <span class="text-sm font-medium text-slate">إجمالي المستخدمين</span>
@@ -242,26 +236,21 @@ tailwind.config = {
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- البطاقة الأولى: توزيع الاشتراكات -->
           <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
             <h3 class="font-bold mb-4">توزيع الاشتراكات</h3>
             <div class="h-64 relative"><canvas id="chartDistribution"></canvas></div>
           </div>
-          
-          <!-- البطاقة الثانية: حالة المستخدمين (تم تفعيلها بمخطط شريطي) -->
           <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
-            <h3 class="font-bold mb-4">حالة المستخدمين (مخطط شريطي)</h3>
-            <div class="h-64 relative">
-              <canvas id="chartUserStatus"></canvas>
-            </div>
+            <h3 class="font-bold mb-4">حالة المستخدمين</h3>
+            <div class="h-64 relative"><canvas id="chartUserStatus"></canvas></div>
           </div>
         </div>
       </div>
 
-      <!-- 2. View: Analytics -->
+      <!-- ===== Analytics ===== -->
       <div id="view-analytics" class="view-section max-w-7xl mx-auto space-y-6">
         <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
-          <h3 class="font-bold mb-4">مؤشرات الأداء الرئيسية (KPIs)</h3>
+          <h3 class="font-bold mb-4">مؤشرات الأداء الرئيسية</h3>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div class="p-4 bg-pearl rounded-xl border border-mist">
               <p class="text-xs text-slate mb-1">معدل النشاط</p>
@@ -275,13 +264,11 @@ tailwind.config = {
         </div>
         <div class="bg-white p-6 rounded-2xl border border-mist shadow-card">
           <h3 class="font-bold mb-4">نمو التسجيلات (آخر 7 أيام)</h3>
-          <div class="h-64 relative">
-            <canvas id="chartGrowth"></canvas>
-          </div>
+          <div class="h-64 relative"><canvas id="chartGrowth"></canvas></div>
         </div>
       </div>
 
-      <!-- 3. View: Users -->
+      <!-- ===== Users ===== -->
       <div id="view-users" class="view-section max-w-7xl mx-auto">
         <div class="bg-white rounded-2xl border border-mist shadow-card overflow-hidden flex flex-col h-[calc(100vh-8rem)]">
           <div class="p-4 sm:p-6 border-b border-mist shrink-0">
@@ -305,10 +292,11 @@ tailwind.config = {
                 <option value="active">نشط</option>
                 <option value="expired">منتهي</option>
                 <option value="soon">ينتهي قريباً</option>
+                <option value="suspended">موقوف</option>
               </select>
             </div>
           </div>
-          
+
           <div class="overflow-auto flex-1 custom-scrollbar">
             <table class="w-full text-right text-sm">
               <thead class="bg-pearl/80 text-slate text-xs sticky top-0 z-10 backdrop-blur-md">
@@ -330,7 +318,7 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- 4. View: Subscriptions -->
+      <!-- ===== Subscriptions ===== -->
       <div id="view-subscriptions" class="view-section max-w-7xl mx-auto space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="bg-white p-6 rounded-2xl border border-mint shadow-sm">
@@ -348,29 +336,25 @@ tailwind.config = {
         </div>
         <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
           <h3 class="font-bold mb-4">تنبيهات الاشتراكات القريبة من الانتهاء</h3>
-          <div id="soonListContainer" class="space-y-2">
-            <!-- Filled via JS -->
-          </div>
+          <div id="soonListContainer" class="space-y-2"></div>
         </div>
       </div>
 
-      <!-- 5. View: Alerts -->
+      <!-- ===== Alerts ===== -->
       <div id="view-alerts" class="view-section max-w-3xl mx-auto">
         <div class="bg-white rounded-2xl border border-mist shadow-card overflow-hidden">
           <div class="p-6 border-b border-mist flex justify-between items-center">
             <div>
-              <h2 class="text-lg font-bold">مركز التنبيهات (الجلسة الحالية)</h2>
-              <p class="text-sm text-slate">تنبيهات الأحداث التي تمت منذ تسجيل الدخول</p>
+              <h2 class="text-lg font-bold">مركز التنبيهات</h2>
+              <p class="text-sm text-slate">تنبيهات الأحداث منذ تسجيل الدخول</p>
             </div>
             <button onclick="clearAlerts()" class="text-sm text-slate hover:text-coral transition">مسح الكل</button>
           </div>
-          <div id="alertsList" class="divide-y divide-mist/50 max-h-[60vh] overflow-y-auto">
-            <!-- Filled via JS -->
-          </div>
+          <div id="alertsList" class="divide-y divide-mist/50 max-h-[60vh] overflow-y-auto"></div>
         </div>
       </div>
 
-            <!-- 5.5 View: Sessions -->
+      <!-- ===== Sessions ===== -->
       <div id="view-sessions" class="view-section max-w-7xl mx-auto">
         <div class="bg-white rounded-2xl border border-mist shadow-card overflow-hidden flex flex-col h-[calc(100vh-8rem)]">
           <div class="p-4 sm:p-6 border-b border-mist flex justify-between items-center shrink-0">
@@ -404,12 +388,75 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- 6. View: Reports -->
+      <!-- ===== Broadcast ===== -->
+      <div id="view-broadcast" class="view-section max-w-2xl mx-auto space-y-6">
+        <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
+          <div class="flex items-center gap-3 mb-1">
+            <div class="w-10 h-10 rounded-xl bg-mint/15 flex items-center justify-center text-forest">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold">الإشعارات الجماعية</h2>
+              <p class="text-sm text-slate">أرسل إشعاراً لفئة محددة من المستخدمين</p>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-4">
+            <div>
+              <label class="block text-sm font-medium mb-1.5">العنوان</label>
+              <input id="bcTitle" type="text" maxlength="100" placeholder="مثال: صيانة مجدولة" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition">
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1.5">نص الإشعار</label>
+              <textarea id="bcBody" maxlength="500" rows="4" placeholder="اكتب نص الإشعار..." class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition resize-none"></textarea>
+              <p class="text-[11px] text-slate mt-1">500 حرف كحد أقصى</p>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1.5">الفئة المستهدفة</label>
+              <select id="bcTarget" onchange="previewBroadcast()" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition">
+                <option value="all">جميع المستخدمين</option>
+                <option value="active">المشتركون النشطون</option>
+                <option value="expired">الاشتراكات المنتهية</option>
+                <option value="soon">تنتهي خلال 7 أيام</option>
+              </select>
+            </div>
+
+            <div id="bcPreview" class="hidden p-4 bg-pearl border border-mist rounded-xl text-sm">
+              <span class="font-bold">عدد المستلمين المتوقع:</span> <span id="bcPreviewCount" class="text-forest font-bold">—</span>
+            </div>
+
+            <div id="bcResult" class="hidden"></div>
+
+            <div class="flex gap-2 pt-2">
+              <button onclick="previewBroadcast()" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-3 rounded-xl font-medium transition border border-mist">
+                حساب المستلمين
+              </button>
+              <button onclick="sendBroadcast()" class="flex-1 bg-forest hover:bg-obsidian text-white py-3 rounded-xl font-medium transition flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+                إرسال
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
+          <h3 class="font-bold mb-3 text-sm">ملاحظات مهمة</h3>
+          <ul class="text-xs text-slate space-y-2">
+            <li class="flex gap-2"><span class="text-mint">•</span> سيظهر الإشعار داخل تطبيق NOVENT في قسم الإشعارات.</li>
+            <li class="flex gap-2"><span class="text-mint">•</span> المستخدم يرى الإشعار فور فتح التطبيق أو في الدورة التالية من المزامنة (15 ثانية).</li>
+            <li class="flex gap-2"><span class="text-mint">•</span> الإشعار يُحفظ في قاعدة البيانات ويمكن للمستخدم قراءته لاحقاً.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ===== Reports ===== -->
       <div id="view-reports" class="view-section max-w-4xl mx-auto">
         <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
           <h2 class="text-lg font-bold mb-4">تصدير التقارير</h2>
-          <p class="text-sm text-slate mb-6">يمكنك تصدير البيانات المحملة حالياً. التصدير يعتمد على البيانات المتاحة في الجلسة الحالية.</p>
-          
+          <p class="text-sm text-slate mb-6">يمكنك تصدير البيانات المحملة حالياً بصيغة CSV.</p>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <button onclick="exportCSV(state.users, 'all_users')" class="flex items-center justify-between p-4 bg-pearl hover:bg-mist/50 border border-mist rounded-xl transition text-right">
               <div>
@@ -443,24 +490,13 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- Placeholder for Settings (Requires Backend) -->
-      <div id="view-settings" class="view-section max-w-2xl mx-auto">
-        <div class="bg-white rounded-2xl border border-mist shadow-card p-12 text-center">
-          <div class="w-16 h-16 mx-auto rounded-full bg-pearl flex items-center justify-center text-slate mb-4">
-            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </div>
-          <h2 class="text-xl font-bold mb-2">إعدادات النظام</h2>
-          <p class="text-slate mb-6">تتطلب هذه الصفحة تطوير مسارات API في الخادم لإدارة الصلاحيات وإعدادات النظام. لم يتم اختلاق بيانات وهمية.</p>
-        </div>
-      </div>
-
     </main>
   </div>
 </div>
 
-<!-- ================= Modals & Toasts ================= -->
+<!-- ================= Modals ================= -->
 
-<!-- Modal: User Profile -->
+<!-- User Profile -->
 <div id="userModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onclick="closeModal('userModal')"></div>
   <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-md p-6 animate-slide-up">
@@ -472,26 +508,28 @@ tailwind.config = {
       <button onclick="closeModal('userModal')" class="p-2 rounded-lg hover:bg-pearl transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div id="userModalBody"></div>
-        <div class="flex gap-2 mt-6">
-      <button id="userModalRenewBtn" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition">تجديد</button>
-      <button id="userModalResetBtn" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist">تغيير المرور</button>
-      <button id="userModalSuspendBtn" class="flex-1 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition">إيقاف</button>
+    <div class="flex gap-2 mt-6">
+      <button id="userModalRenewBtn" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition text-sm">تجديد</button>
+      <button id="userModalResetBtn" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist text-sm">كلمة المرور</button>
+      <button id="userModalSuspendBtn" class="flex-1 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition text-sm">إيقاف</button>
     </div>
+  </div>
+</div>
 
-<!-- Modal: Renew -->
+<!-- Renew -->
 <div id="renewModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onclick="closeModal('renewModal')"></div>
   <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-md p-6 animate-slide-up">
     <div class="flex items-start justify-between mb-6">
       <div>
         <h3 class="text-lg font-bold">تجديد الاشتراك</h3>
-        <p class="text-sm text-slate">أضف مدة جديدة لاشتراك المستخدم</p>
+        <p class="text-sm text-slate">أضف مدة جديدة</p>
       </div>
       <button onclick="closeModal('renewModal')" class="p-2 rounded-lg hover:bg-pearl transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <label class="block text-sm font-medium mb-1.5">رقم الهاتف</label>
     <input id="renewPhone" type="text" inputmode="tel" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-4 text-obsidian transition">
-        <label class="block text-sm font-medium mb-1.5">المدة (بالأيام)</label>
+    <label class="block text-sm font-medium mb-1.5">المدة (بالأيام)</label>
     <div class="flex gap-2 mb-3">
       <button type="button" onclick="setRenewDays(30)" class="flex-1 bg-pearl hover:bg-mint/20 border border-mist hover:border-mint rounded-lg py-2 text-xs font-medium transition">30</button>
       <button type="button" onclick="setRenewDays(90)" class="flex-1 bg-pearl hover:bg-mint/20 border border-mist hover:border-mint rounded-lg py-2 text-xs font-medium transition">90</button>
@@ -509,14 +547,14 @@ tailwind.config = {
   </div>
 </div>
 
-<!-- Modal: Reset Password -->
+<!-- Reset Password -->
 <div id="resetModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onclick="closeModal('resetModal')"></div>
   <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-md p-6 animate-slide-up">
     <div class="flex items-start justify-between mb-6">
       <div>
         <h3 class="text-lg font-bold">إعادة تعيين كلمة المرور</h3>
-        <p class="text-sm text-slate">تعيين كلمة مرور جديدة للمستخدم</p>
+        <p class="text-sm text-slate">تعيين كلمة مرور جديدة</p>
       </div>
       <button onclick="closeModal('resetModal')" class="p-2 rounded-lg hover:bg-pearl transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
@@ -539,7 +577,7 @@ tailwind.config = {
   </div>
 </div>
 
-<!-- Modal: Confirm Action -->
+<!-- Confirm -->
 <div id="confirmModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4">
   <div class="absolute inset-0 bg-obsidian/50 backdrop-blur-sm" onclick="closeConfirm()"></div>
   <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-sm p-6 animate-slide-up text-center">
@@ -559,7 +597,7 @@ tailwind.config = {
 <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-[80] space-y-2 w-[calc(100%-3rem)] sm:w-auto"></div>
 
 <script>
-/* ======================= App State & Config ======================= */
+/* ======================= Config ======================= */
 const API_URL = 'https://novent-server.onrender.com/api';
 let adminToken = localStorage.getItem('adminToken');
 const api = axios.create({ baseURL: API_URL });
@@ -593,7 +631,8 @@ let searchTimer = null;
 let confirmCallback = null;
 let distChart = null;
 let statusChart = null;
-let growthChart = null; // متغيرات المخططات
+let growthChart = null;
+let sessionsInterval = null;
 
 /* ======================= Helpers ======================= */
 function parseDate(v) {
@@ -612,9 +651,13 @@ function getInitial(name) {
   const s = (name || '').trim();
   return s ? s.charAt(0).toUpperCase() : '?';
 }
+function getUserId(user) {
+  return user ? (user._id || user.id || null) : null;
+}
 function togglePasswordVisibility(inputId, iconId) {
   const input = document.getElementById(inputId);
   const icon = document.getElementById(iconId);
+  if (!input || !icon) return;
   if (input.type === 'password') {
     input.type = 'text';
     icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
@@ -629,17 +672,17 @@ function showToast(message, type = 'success') {
   const c = document.getElementById('toastContainer');
   const t = document.createElement('div');
   t.className = `flex items-center gap-3 px-4 py-3 rounded-xl bg-white shadow-modal border text-sm font-medium animate-slide-up ${type === 'success' ? 'border-mint/50' : 'border-coral/50'}`;
-  
+
   const iconWrap = document.createElement('div');
   iconWrap.className = `w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${type === 'success' ? 'bg-mint/20 text-forest' : 'bg-coral/15 text-coral'}`;
-  iconWrap.innerHTML = type === 'success' 
+  iconWrap.innerHTML = type === 'success'
     ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'
     : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-  
+
   const txt = document.createElement('span');
   txt.textContent = message;
   txt.className = 'text-obsidian';
-  
+
   t.append(iconWrap, txt);
   c.appendChild(t);
   setTimeout(() => {
@@ -651,14 +694,7 @@ function showToast(message, type = 'success') {
 }
 
 function addAlert(type, title, message, user = null) {
-  state.alerts.unshift({
-    id: Date.now(),
-    type, // success, warning, error, info
-    title,
-    message,
-    user,
-    time: new Date()
-  });
+  state.alerts.unshift({ id: Date.now(), type, title, message, user, time: new Date() });
   renderAlerts();
 }
 
@@ -666,27 +702,25 @@ function renderAlerts() {
   const list = document.getElementById('alertsList');
   const badge = document.getElementById('alertBadge');
   const dot = document.getElementById('topbarAlertDot');
-  
+  if (!list) return;
+
   list.innerHTML = '';
   if (state.alerts.length === 0) {
     list.innerHTML = '<div class="p-8 text-center text-slate text-sm">لا توجد تنبيهات في الجلسة الحالية</div>';
-    badge.classList.add('hidden');
-    dot.classList.add('hidden');
+    if (badge) badge.classList.add('hidden');
+    if (dot) dot.classList.add('hidden');
     return;
   }
 
-  badge.textContent = state.alerts.length;
-  badge.classList.remove('hidden');
-  dot.classList.remove('hidden');
+  if (badge) { badge.textContent = state.alerts.length; badge.classList.remove('hidden'); }
+  if (dot) dot.classList.remove('hidden');
 
   state.alerts.forEach(alert => {
     const item = document.createElement('div');
     item.className = 'p-4 flex gap-3 hover:bg-pearl/50 transition';
-    
     let iconColor = 'text-forest bg-mint/20';
     if (alert.type === 'error') iconColor = 'text-coral bg-coral/10';
     if (alert.type === 'warning') iconColor = 'text-yellow-600 bg-yellow-100';
-
     const timeStr = new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit' }).format(alert.time);
 
     item.innerHTML = `
@@ -694,12 +728,15 @@ function renderAlerts() {
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
       </div>
       <div class="flex-1 min-w-0">
-        <p class="text-sm font-bold text-obsidian">${alert.title}</p>
-        <p class="text-xs text-slate mt-0.5">${alert.message}</p>
-        ${alert.user ? `<p class="text-xs text-forest mt-1 font-mono">${alert.user}</p>` : ''}
+        <p class="text-sm font-bold text-obsidian"></p>
+        <p class="text-xs text-slate mt-0.5"></p>
+        ${alert.user ? `<p class="text-xs text-forest mt-1 font-mono"></p>` : ''}
       </div>
       <div class="text-[10px] text-slate whitespace-nowrap">${timeStr}</div>
     `;
+    item.querySelectorAll('p')[0].textContent = alert.title;
+    item.querySelectorAll('p')[1].textContent = alert.message;
+    if (alert.user) item.querySelectorAll('p')[2].textContent = alert.user;
     list.appendChild(item);
   });
 }
@@ -709,28 +746,36 @@ function clearAlerts() {
   renderAlerts();
 }
 
-/* ======================= Modals & Confirm ======================= */
+/* ======================= Modals ======================= */
 function openModal(id) {
   const m = document.getElementById(id);
+  if (!m) return;
   m.classList.remove('hidden');
   m.classList.add('flex');
   document.body.style.overflow = 'hidden';
 }
 function closeModal(id) {
   const m = document.getElementById(id);
+  if (!m) return;
   m.classList.add('hidden');
   m.classList.remove('flex');
-  if (!document.querySelector('.fixed.flex[class*="z-"]')) document.body.style.overflow = '';
+  const anyOpen = document.querySelectorAll('.fixed.flex[id$="Modal"]').length > 0;
+  if (!anyOpen) document.body.style.overflow = '';
 }
 function closeConfirm() {
   closeModal('confirmModal');
   confirmCallback = null;
 }
-document.getElementById('confirmOkBtn').onclick = () => {
-  const cb = confirmCallback;
-  closeConfirm();
-  if (cb) cb();
-};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const okBtn = document.getElementById('confirmOkBtn');
+  if (okBtn) okBtn.onclick = () => {
+    const cb = confirmCallback;
+    closeConfirm();
+    if (cb) cb();
+  };
+});
+
 function customConfirm(title, message, onConfirm) {
   document.getElementById('confirmTitle').textContent = title;
   document.getElementById('confirmMessage').textContent = message;
@@ -771,7 +816,7 @@ async function loginAdmin() {
     localStorage.setItem('adminToken', adminToken);
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
-    addAlert('success', 'تسجيل دخول', 'تم تسجيل الدخول بنجاح إلى النظام.');
+    addAlert('success', 'تسجيل دخول', 'تم تسجيل الدخول بنجاح.');
     await loadData();
   } catch (err) {
     errEl.textContent = err.response?.data?.message || 'بيانات الدخول غير صحيحة.';
@@ -806,23 +851,23 @@ function navigateTo(viewId, btnElement) {
   document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
   if (btnElement) btnElement.classList.add('active');
 
-    const titles = {
+  const titles = {
     overview: { t: 'نظرة عامة', d: 'ملخص أداء المنصة' },
     analytics: { t: 'التحليلات', d: 'مؤشرات الأداء والرسوم البيانية' },
     users: { t: 'المستخدمون', d: 'إدارة حسابات المستخدمين' },
     subscriptions: { t: 'الاشتراكات', d: 'إدارة الاشتراكات والتنبيهات' },
+    broadcast: { t: 'إشعار جماعي', d: 'أرسل إشعاراً لعدة مستخدمين' },
     alerts: { t: 'التنبيهات', d: 'مركز التنبيهات والأحداث' },
     sessions: { t: 'الجلسات النشطة', d: 'جلسات الواتساب المباشرة' },
-    reports: { t: 'التقارير', d: 'تصدير البيانات والتقارير' },
-    settings: { t: 'الإعدادات', d: 'إعدادات النظام والصلاحيات' }
+    reports: { t: 'التقارير', d: 'تصدير البيانات' },
   };
-  
+
   if (titles[viewId]) {
     document.getElementById('pageTitle').textContent = titles[viewId].t;
     document.getElementById('pageDesc').textContent = titles[viewId].d;
   }
 
-    state.currentView = viewId;
+  state.currentView = viewId;
 
   if (viewId === 'sessions') {
     loadSessions();
@@ -835,63 +880,63 @@ function navigateTo(viewId, btnElement) {
     if (sessionsInterval) { clearInterval(sessionsInterval); sessionsInterval = null; }
   }
 
+  if (viewId === 'broadcast') previewBroadcast();
+
   if (window.innerWidth < 1024) toggleSidebar(false);
 }
+
 function toggleSidebar(open) {
   const sb = document.getElementById('sidebar');
   const ov = document.getElementById('sidebarOverlay');
-  if (open) {
-    sb.classList.remove('translate-x-full');
-    ov.classList.remove('hidden');
-  } else {
-    sb.classList.add('translate-x-full');
-    ov.classList.add('hidden');
-  }
+  if (open) { sb.classList.remove('translate-x-full'); ov.classList.remove('hidden'); }
+  else { sb.classList.add('translate-x-full'); ov.classList.add('hidden'); }
 }
 
 /* ======================= Data Fetching ======================= */
 async function loadData() {
   const icon = document.getElementById('refreshIcon');
-  icon.classList.add('animate-spin');
-  
-   try {
+  icon?.classList.add('animate-spin');
+
+  try {
     const [statsRes, usersRes, growthRes] = await Promise.all([
       api.get('/admin/stats'),
       api.get('/admin/users'),
-      api.get('/admin/analytics/growth') // طلب بيانات النمو
+      api.get('/admin/analytics/growth').catch(() => ({ data: [] }))
     ]);
 
     state.stats.totalUsers = Number(statsRes.data?.totalUsers) || 0;
     state.stats.activeUsers = Number(statsRes.data?.activeUsers) || 0;
     state.stats.expired = Number(statsRes.data?.expired) || 0;
     state.stats.soon = Number(statsRes.data?.soon) || 0;
-
-    // حفظ بيانات النمو القادمة من السيرفر
     state.growthData = growthRes.data || [];
 
     const list = Array.isArray(usersRes.data) ? usersRes.data
                : Array.isArray(usersRes.data?.users) ? usersRes.data.users
                : [];
-    
-    state.users = list.map(u => ({ ...u, isSuspended: false }));
-    
-        try {
+
+    // 🔴 الإصلاح: لا نطمس قيمة isSuspended القادمة من السيرفر
+    state.users = list.map(u => ({
+      ...u,
+      isSuspended: !!u.isSuspended
+    }));
+
+    try {
       const sessRes = await api.get('/admin/sessions');
       state.sessions = sessRes.data.sessions || [];
     } catch (_) {}
-    
+
     processData();
     updateUI();
+
     state.lastUpdated = new Date();
     document.getElementById('lastUpdated').textContent = `آخر تحديث: ${new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit' }).format(state.lastUpdated)}`;
-    
   } catch (err) {
     if (err.response?.status !== 401) {
       showToast('تعذّر تحميل البيانات. تحقّق من الاتصال.', 'error');
       addAlert('error', 'فشل الاتصال', 'تعذر جلب البيانات من الخادم.');
     }
   } finally {
-    setTimeout(() => icon.classList.remove('animate-spin'), 500);
+    setTimeout(() => icon?.classList.remove('animate-spin'), 500);
   }
 }
 
@@ -899,32 +944,29 @@ function processData() {
   const now = new Date();
   const soonBoundary = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
   let expired = 0, soon = 0;
-  
+
   state.users.forEach(u => {
     const end = parseDate(u.subscriptionEndDate);
     if (!end) { expired++; return; }
     if (end <= now) expired++;
     else if (end <= soonBoundary) soon++;
   });
-  
+
   state.stats.expired = expired;
   state.stats.soon = soon;
   applyFilters();
 }
 
 function updateUI() {
-  // Overview
   document.getElementById('statTotal').textContent = state.stats.totalUsers;
   document.getElementById('statActive').textContent = state.stats.activeUsers;
   document.getElementById('statExpired').textContent = state.stats.expired;
   document.getElementById('statSoon').textContent = state.stats.soon;
 
-  // Analytics
   const activityRate = state.stats.totalUsers > 0 ? Math.round((state.stats.activeUsers / state.stats.totalUsers) * 100) : 0;
   document.getElementById('kpiActivity').textContent = `${activityRate}%`;
   document.getElementById('kpiTotal').textContent = state.stats.totalUsers;
 
-  // Subscriptions
   document.getElementById('subActiveCount').textContent = state.stats.activeUsers;
   document.getElementById('subExpiredCount').textContent = state.stats.expired;
   document.getElementById('subSoonCount').textContent = state.stats.soon;
@@ -938,10 +980,7 @@ function updateUI() {
 document.getElementById('searchInput').addEventListener('input', (e) => {
   clearTimeout(searchTimer);
   const val = e.target.value;
-  searchTimer = setTimeout(() => {
-    state.search = val;
-    applyFilters();
-  }, 200);
+  searchTimer = setTimeout(() => { state.search = val; applyFilters(); }, 200);
 });
 
 document.getElementById('statusFilter').addEventListener('change', (e) => {
@@ -961,6 +1000,7 @@ function applyFilters() {
       if (!name.includes(q) && !phone.includes(q)) return false;
     }
     if (state.filter === 'all') return true;
+    if (state.filter === 'suspended') return !!u.isSuspended;
 
     const end = parseDate(u.subscriptionEndDate);
     if (state.filter === 'active')  return !!(end && end > now);
@@ -976,12 +1016,9 @@ function applyFilters() {
 function renderTable() {
   const tbody = document.getElementById('usersTableBody');
   const empty = document.getElementById('emptyStateUsers');
-  tbody.innerHTML = ''; 
+  tbody.innerHTML = '';
 
-  if (state.filtered.length === 0) {
-    empty.classList.remove('hidden');
-    return;
-  }
+  if (state.filtered.length === 0) { empty.classList.remove('hidden'); return; }
   empty.classList.add('hidden');
 
   const now = new Date();
@@ -989,10 +1026,7 @@ function renderTable() {
   state.filtered.forEach(u => {
     const tr = document.createElement('tr');
     tr.className = 'hover:bg-pearl/50 transition cursor-pointer';
-    tr.onclick = (e) => {
-      if (e.target.closest('button')) return;
-      openUserProfile(u);
-    };
+    tr.onclick = (e) => { if (e.target.closest('button')) return; openUserProfile(u); };
 
     // Name
     const tdName = document.createElement('td');
@@ -1002,7 +1036,7 @@ function renderTable() {
     const av = document.createElement('div');
     av.className = 'w-8 h-8 rounded-full bg-forest/5 text-forest font-bold flex items-center justify-center text-xs shrink-0';
     av.textContent = getInitial(u.name);
-       const nameTxt = document.createElement('div');
+    const nameTxt = document.createElement('div');
     nameTxt.className = 'font-medium text-obsidian';
     nameTxt.textContent = u.name || 'بدون اسم';
     if (u.isSuspended) {
@@ -1027,7 +1061,10 @@ function renderTable() {
     const end = parseDate(u.subscriptionEndDate);
     const isActive = end && end > now;
     const badge = document.createElement('span');
-    if (isActive) {
+    if (u.isSuspended) {
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-obsidian text-white text-[11px] font-bold';
+      badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-white"></span>موقوف';
+    } else if (isActive) {
       badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mint/15 text-forest text-[11px] font-bold';
       badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-mint"></span>نشط';
     } else {
@@ -1037,7 +1074,7 @@ function renderTable() {
     tdStatus.appendChild(badge);
     tr.appendChild(tdStatus);
 
-    // End Date
+    // End date
     const tdEnd = document.createElement('td');
     tdEnd.className = 'px-6 py-3 text-slate hidden md:table-cell';
     tdEnd.textContent = end ? formatDate(end) : '—';
@@ -1048,17 +1085,9 @@ function renderTable() {
     tdRemain.className = 'px-6 py-3 hidden sm:table-cell font-medium';
     if (end) {
       const d = daysBetween(end, now);
-      if (d > 0) {
-        tdRemain.textContent = `${d} يوم`;
-        tdRemain.classList.add('text-forest');
-      } else {
-        tdRemain.textContent = `منتهٍ منذ ${Math.abs(d)} يوم`;
-        tdRemain.classList.add('text-coral');
-      }
-    } else {
-      tdRemain.textContent = '—';
-      tdRemain.classList.add('text-slate');
-    }
+      if (d > 0) { tdRemain.textContent = `${d} يوم`; tdRemain.classList.add('text-forest'); }
+      else { tdRemain.textContent = `منتهٍ منذ ${Math.abs(d)} يوم`; tdRemain.classList.add('text-coral'); }
+    } else { tdRemain.textContent = '—'; tdRemain.classList.add('text-slate'); }
     tr.appendChild(tdRemain);
 
     // Actions
@@ -1079,10 +1108,10 @@ function renderTable() {
     resetBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';
     resetBtn.onclick = () => openResetModal(u);
 
-       const suspendBtn = document.createElement('button');
+    const suspendBtn = document.createElement('button');
     suspendBtn.className = `p-1.5 rounded-lg transition ${u.isSuspended ? 'text-mint hover:bg-mint/20' : 'text-coral hover:bg-coral/10'}`;
-    suspendBtn.title = u.isSuspended ? 'تفعيل' : 'إيقاف';
-    suspendBtn.innerHTML = u.isSuspended 
+    suspendBtn.title = u.isSuspended ? 'تفعيل الحساب' : 'إيقاف الحساب';
+    suspendBtn.innerHTML = u.isSuspended
       ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>'
       : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>';
     suspendBtn.onclick = () => toggleSuspend(u);
@@ -1100,7 +1129,7 @@ function renderSoonList() {
   container.innerHTML = '';
   const now = new Date();
   const soonBoundary = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-  
+
   const soonUsers = state.users.filter(u => {
     const end = parseDate(u.subscriptionEndDate);
     return end && end > now && end <= soonBoundary;
@@ -1116,11 +1145,17 @@ function renderSoonList() {
     const days = daysBetween(end, now);
     const row = document.createElement('div');
     row.className = 'flex items-center justify-between p-3 bg-pearl rounded-xl border border-mist';
-    
+
     const info = document.createElement('div');
     info.className = 'flex items-center gap-3';
-    info.innerHTML = `<span class="font-medium">${u.name}</span> <span class="text-xs text-slate font-mono">${u.phone}</span>`;
-    
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'font-medium';
+    nameSpan.textContent = u.name || 'بدون اسم';
+    const phoneSpan = document.createElement('span');
+    phoneSpan.className = 'text-xs text-slate font-mono';
+    phoneSpan.textContent = u.phone || '';
+    info.append(nameSpan, phoneSpan);
+
     const badge = document.createElement('span');
     badge.className = 'text-xs font-bold text-coral bg-coral/10 px-2 py-1 rounded-lg';
     badge.textContent = `متبقي ${days} يوم`;
@@ -1132,7 +1167,6 @@ function renderSoonList() {
 
 /* ======================= Charts ======================= */
 function renderCharts() {
-  // 1. المخطط الدائري (توزيع الاشتراكات)
   const ctxDist = document.getElementById('chartDistribution');
   if (ctxDist) {
     if (distChart) distChart.destroy();
@@ -1148,17 +1182,12 @@ function renderCharts() {
         }]
       },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '70%',
-        plugins: {
-          legend: { position: 'bottom', labels: { font: { family: 'Tajawal' }, usePointStyle: true } }
-        }
+        responsive: true, maintainAspectRatio: false, cutout: '70%',
+        plugins: { legend: { position: 'bottom', labels: { font: { family: 'Tajawal' }, usePointStyle: true } } }
       }
     });
   }
 
-  // 2. المخطط الشريطي (حالة المستخدمين)
   const ctxStatus = document.getElementById('chartUserStatus');
   if (ctxStatus) {
     if (statusChart) statusChart.destroy();
@@ -1173,21 +1202,14 @@ function renderCharts() {
           borderRadius: 8
         }]
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } }
-      }
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
     });
   }
 
-  // 3. المخطط الخطي (نمو التسجيلات - آخر 7 أيام)
   const ctxGrowth = document.getElementById('chartGrowth');
   if (ctxGrowth && state.growthData) {
     if (growthChart) growthChart.destroy();
-    
-    // تحويل التاريخ ليظهر بالشكل (شهر-يوم) مثلاً 05-24
-    const labels = state.growthData.map(item => item._id.substring(5)); 
+    const labels = state.growthData.map(item => item._id.substring(5));
     const data = state.growthData.map(item => item.count);
 
     growthChart = new Chart(ctxGrowth, {
@@ -1199,20 +1221,16 @@ function renderCharts() {
           data: data.length ? data : [0],
           borderColor: '#45E6B0',
           backgroundColor: 'rgba(69,230,176,0.1)',
-          fill: true,
-          tension: 0.4, // لجعل الخط منحني وجميل
+          fill: true, tension: 0.4,
           pointBackgroundColor: '#183B35'
         }]
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } }
-      }
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
     });
   }
 }
-/* ======================= User Actions ======================= */
+
+/* ======================= User Profile ======================= */
 function openUserProfile(user) {
   state.selectedUser = user;
   const body = document.getElementById('userModalBody');
@@ -1224,62 +1242,75 @@ function openUserProfile(user) {
 
   const head = document.createElement('div');
   head.className = 'flex flex-col items-center text-center mb-6';
-  head.innerHTML = `
-    <div class="w-16 h-16 rounded-full bg-forest text-mint font-bold flex items-center justify-center text-2xl mb-3">${getInitial(user.name)}</div>
-    <div class="text-lg font-bold">${user.name || 'بدون اسم'}</div>
-  `;
+  const av = document.createElement('div');
+  av.className = 'w-16 h-16 rounded-full bg-forest text-mint font-bold flex items-center justify-center text-2xl mb-3';
+  av.textContent = getInitial(user.name);
+  const nameEl = document.createElement('div');
+  nameEl.className = 'text-lg font-bold';
+  nameEl.textContent = user.name || 'بدون اسم';
+  head.append(av, nameEl);
   body.appendChild(head);
 
   const rows = document.createElement('div');
   rows.className = 'space-y-2';
-  
+
   const addRow = (label, value, colorClass = 'text-obsidian') => {
     const row = document.createElement('div');
     row.className = 'flex items-center justify-between px-4 py-2.5 bg-pearl rounded-lg border border-mist';
-    row.innerHTML = `<span class="text-sm text-slate">${label}</span><span class="text-sm font-bold ${colorClass}">${value}</span>`;
+    const lbl = document.createElement('span');
+    lbl.className = 'text-sm text-slate';
+    lbl.textContent = label;
+    const val = document.createElement('span');
+    val.className = `text-sm font-bold ${colorClass}`;
+    val.textContent = value;
+    row.append(lbl, val);
     rows.appendChild(row);
   };
 
   addRow('رقم الهاتف', user.phone || '—');
   addRow('الحالة', isActive ? 'نشط' : 'منتهي', isActive ? 'text-forest' : 'text-coral');
   addRow('تاريخ الانتهاء', end ? formatDate(end) : 'لا يوجد');
-  
+
   if (end) {
     const d = daysBetween(end, now);
     addRow('المتبقي', d > 0 ? `${d} يوم` : `منتهٍ منذ ${Math.abs(d)} يوم`, d > 0 ? 'text-forest' : 'text-coral');
   }
 
-  body.appendChild(rows);
-
-    // Session info
-  const session = (state.sessions || []).find(s => s.userId === user._id);
+  // Session info
+  const session = (state.sessions || []).find(s => s.userId === getUserId(user));
   if (session) {
     const sMap = { connected: 'متصل', awaiting_scan: 'بانتظار المسح', connecting: 'جاري الاتصال', needs_reauth: 'يحتاج إعادة ربط', failed: 'فشل', disconnected: 'غير متصل' };
     const sColors = { connected: 'text-forest', awaiting_scan: 'text-yellow-600', connecting: 'text-blue-600', needs_reauth: 'text-coral', failed: 'text-coral', disconnected: 'text-slate' };
     addRow('حالة الواتساب', sMap[session.status] || session.status, sColors[session.status] || '');
     if (session.linkedPhone) addRow('رقم الواتساب', session.linkedPhone);
   }
+
   if (user.isSuspended) {
     addRow('الحالة الإدارية', 'موقوف', 'text-coral');
     if (user.suspendedReason) addRow('سبب الإيقاف', user.suspendedReason);
   }
 
+  body.appendChild(rows);
+
   document.getElementById('userModalRenewBtn').onclick = () => { closeModal('userModal'); openRenewModal(user); };
   document.getElementById('userModalResetBtn').onclick = () => { closeModal('userModal'); openResetModal(user); };
   document.getElementById('userModalSuspendBtn').onclick = () => { closeModal('userModal'); toggleSuspend(user); };
-  
+
   const suspBtn = document.getElementById('userModalSuspendBtn');
   suspBtn.textContent = user.isSuspended ? 'تفعيل الحساب' : 'إيقاف الحساب';
-  suspBtn.className = `flex-1 py-2.5 rounded-xl font-medium transition ${user.isSuspended ? 'bg-mint hover:bg-mint/90 text-forest' : 'bg-coral hover:bg-coral/90 text-white'}`;
+  suspBtn.className = `flex-1 py-2.5 rounded-xl font-medium transition text-sm ${user.isSuspended ? 'bg-mint hover:bg-mint/90 text-forest' : 'bg-coral hover:bg-coral/90 text-white'}`;
 
   openModal('userModal');
 }
 
+/* ======================= Renew ======================= */
 function openRenewModal(user = null) {
   document.getElementById('renewPhone').value = user ? (user.phone || '') : '';
   document.getElementById('renewDays').value = '30';
   openModal('renewModal');
 }
+
+function setRenewDays(n) { document.getElementById('renewDays').value = n; }
 
 function submitRenew() {
   const phone = document.getElementById('renewPhone').value.trim();
@@ -1287,7 +1318,7 @@ function submitRenew() {
 
   if (!phone) return showToast('يرجى إدخال رقم الهاتف.', 'error');
   if (!days || days < 1 || days > 3650) return showToast('المدة يجب أن تكون بين 1 و 3650 يوم.', 'error');
-  
+
   customConfirm('تأكيد التجديد', `سيتم تجديد اشتراك الرقم ${phone} لمدة ${days} يوم.`, async () => {
     const btn = document.getElementById('renewSubmitBtn');
     const txt = document.getElementById('renewBtnText');
@@ -1295,20 +1326,21 @@ function submitRenew() {
     btn.disabled = true; txt.textContent = 'جارٍ...'; sp.classList.remove('hidden');
 
     try {
-      const res = await api.post('/admin/renew', { phone, days: Number(days) });
+      await api.post('/admin/renew', { phone, days: Number(days) });
       closeModal('renewModal');
-      showToast(res.data?.message || 'تم التجديد بنجاح.', 'success');
-      addAlert('success', 'تجديد ناجح', `تم تجديد اشتراك ${phone} لمدة ${days} يوم.`, phone);
+      showToast(`تم تجديد الاشتراك ${days} يوم بنجاح.`, 'success');
+      addAlert('success', 'تجديد ناجح', `تم تجديد ${phone} لمدة ${days} يوم.`, phone);
       await loadData();
     } catch (err) {
       showToast(err.response?.data?.message || 'تعذّر التجديد.', 'error');
-      addAlert('error', 'فشل التجديد', `تعذر تجديد اشتراك ${phone}.`, phone);
+      addAlert('error', 'فشل التجديد', `تعذر تجديد ${phone}.`, phone);
     } finally {
       btn.disabled = false; txt.textContent = 'تأكيد'; sp.classList.add('hidden');
     }
   });
 }
 
+/* ======================= Reset Password ======================= */
 function openResetModal(user = null) {
   document.getElementById('resetPhone').value = user ? (user.phone || '') : '';
   document.getElementById('resetPassword').value = '';
@@ -1329,9 +1361,9 @@ function submitReset() {
     btn.disabled = true; txt.textContent = 'جارٍ...'; sp.classList.remove('hidden');
 
     try {
-      const res = await api.post('/admin/reset-password', { phone, newPassword });
+      await api.post('/admin/reset-password', { phone, newPassword });
       closeModal('resetModal');
-      showToast(res.data?.message || 'تم تغيير كلمة المرور بنجاح.', 'success');
+      showToast('تم تغيير كلمة المرور.', 'success');
       addAlert('success', 'تغيير كلمة المرور', `تم تغيير كلمة مرور ${phone}.`, phone);
     } catch (err) {
       showToast(err.response?.data?.message || 'تعذّر التغيير.', 'error');
@@ -1340,32 +1372,37 @@ function submitReset() {
     }
   });
 }
+
 /* ======================= Suspend / Activate ======================= */
 async function toggleSuspend(user) {
+  const userId = getUserId(user);
+  if (!userId) return showToast('معرف المستخدم غير صالح.', 'error');
+
   const willSuspend = !user.isSuspended;
   const action = willSuspend ? 'إيقاف' : 'تفعيل';
+
   customConfirm(
     `${action} الحساب`,
-    `هل تريد ${action} حساب ${user.name} (${user.phone})؟${willSuspend ? ' سيتم فصل جلسة الواتساب فوراً.' : ''}`,
+    `هل تريد ${action} حساب ${user.name || user.phone}؟${willSuspend ? '\nسيتم فصل جلسة الواتساب فوراً.' : ''}`,
     async () => {
       try {
-        await api.post(`/admin/users/${user._id}/suspend`, {
+        await api.post(`/admin/users/${userId}/suspend`, {
           suspended: willSuspend,
           reason: willSuspend ? 'موقوف من لوحة التحكم' : null
         });
-        showToast(`تم ${action} الحساب بنجاح.`, 'success');
+        showToast(`تم ${action} الحساب.`, 'success');
         addAlert('success', `${action} حساب`, `${action} حساب ${user.phone}.`, user.phone);
         await loadData();
+        if (state.currentView === 'sessions') await loadSessions();
       } catch (err) {
-        showToast(err.response?.data?.message || `تعذّر ${action}.`, 'error');
+        console.error('suspend failed', err);
+        showToast(err.response?.data?.message || `تعذّر ${action} الحساب.`, 'error');
       }
     }
   );
 }
 
 /* ======================= Sessions ======================= */
-let sessionsInterval = null;
-
 async function loadSessions() {
   try {
     const res = await api.get('/admin/sessions');
@@ -1381,14 +1418,14 @@ function renderSessions() {
   const empty = document.getElementById('emptyStateSessions');
   const countEl = document.getElementById('sessionsCount');
   if (!tbody) return;
-  
+
   tbody.innerHTML = '';
   const sessions = state.sessions || [];
   countEl.textContent = `${sessions.length} جلسة`;
-  
+
   if (sessions.length === 0) { empty.classList.remove('hidden'); return; }
   empty.classList.add('hidden');
-  
+
   const statusMap = {
     connected: { label: 'متصل', class: 'bg-mint/15 text-forest', dot: 'bg-mint' },
     awaiting_scan: { label: 'بانتظار المسح', class: 'bg-yellow-100 text-yellow-700', dot: 'bg-yellow-500' },
@@ -1397,7 +1434,7 @@ function renderSessions() {
     failed: { label: 'فشل', class: 'bg-coral/15 text-coral', dot: 'bg-coral' },
     disconnected: { label: 'غير متصل', class: 'bg-mist text-slate', dot: 'bg-slate' }
   };
-  
+
   sessions.forEach(s => {
     const st = statusMap[s.status] || statusMap.disconnected;
     const tr = document.createElement('tr');
@@ -1405,27 +1442,56 @@ function renderSessions() {
     const lastSession = s.lastSessionAt ? new Intl.DateTimeFormat('ar-EG', {
       day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
     }).format(new Date(s.lastSessionAt)) : '—';
-    
-    tr.innerHTML = `
-      <td class="px-6 py-3">
-        <div class="font-medium text-obsidian">${s.userName}</div>
-        ${s.isSuspended ? '<span class="text-[10px] text-coral font-bold">موقوف</span>' : ''}
-      </td>
-      <td class="px-6 py-3 text-slate font-mono text-xs hidden md:table-cell">${s.phone}</td>
-      <td class="px-6 py-3 text-slate font-mono text-xs">${s.linkedPhone || '—'}</td>
-      <td class="px-6 py-3">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${st.class} text-[11px] font-bold">
-          <span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span>${st.label}
-        </span>
-      </td>
-      <td class="px-6 py-3 text-slate text-xs hidden lg:table-cell">${lastSession}</td>
-      <td class="px-6 py-3 text-left">
-        <button class="p-1.5 rounded-lg text-slate hover:bg-coral/10 hover:text-coral transition" data-uid="${s.userId}" title="فصل الجلسة">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-        </button>
-      </td>
-    `;
-    tr.querySelector('button[data-uid]').onclick = () => forceDisconnect(s.userId, s.userName);
+
+    const tdName = document.createElement('td');
+    tdName.className = 'px-6 py-3';
+    const nameDiv = document.createElement('div');
+    nameDiv.className = 'font-medium text-obsidian';
+    nameDiv.textContent = s.userName || 'غير معروف';
+    tdName.appendChild(nameDiv);
+    if (s.isSuspended) {
+      const susp = document.createElement('span');
+      susp.className = 'text-[10px] text-coral font-bold';
+      susp.textContent = 'موقوف';
+      tdName.appendChild(susp);
+    }
+    tr.appendChild(tdName);
+
+    const tdPhone = document.createElement('td');
+    tdPhone.className = 'px-6 py-3 text-slate font-mono text-xs hidden md:table-cell';
+    tdPhone.textContent = s.phone || '—';
+    tr.appendChild(tdPhone);
+
+    const tdLinked = document.createElement('td');
+    tdLinked.className = 'px-6 py-3 text-slate font-mono text-xs';
+    tdLinked.textContent = s.linkedPhone || '—';
+    tr.appendChild(tdLinked);
+
+    const tdStatus = document.createElement('td');
+    tdStatus.className = 'px-6 py-3';
+    const stSpan = document.createElement('span');
+    stSpan.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${st.class} text-[11px] font-bold`;
+    const dot = document.createElement('span');
+    dot.className = `w-1.5 h-1.5 rounded-full ${st.dot}`;
+    stSpan.append(dot, document.createTextNode(st.label));
+    tdStatus.appendChild(stSpan);
+    tr.appendChild(tdStatus);
+
+    const tdLast = document.createElement('td');
+    tdLast.className = 'px-6 py-3 text-slate text-xs hidden lg:table-cell';
+    tdLast.textContent = lastSession;
+    tr.appendChild(tdLast);
+
+    const tdActions = document.createElement('td');
+    tdActions.className = 'px-6 py-3 text-left';
+    const dcBtn = document.createElement('button');
+    dcBtn.className = 'p-1.5 rounded-lg text-slate hover:bg-coral/10 hover:text-coral transition';
+    dcBtn.title = 'فصل الجلسة';
+    dcBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>';
+    dcBtn.onclick = () => forceDisconnect(s.userId, s.userName);
+    tdActions.appendChild(dcBtn);
+    tr.appendChild(tdActions);
+
     tbody.appendChild(tr);
   });
 }
@@ -1440,14 +1506,64 @@ async function forceDisconnect(userId, userName) {
   });
 }
 
-function setRenewDays(n) { document.getElementById('renewDays').value = n; }
+/* ======================= Broadcast ======================= */
+async function previewBroadcast() {
+  const target = document.getElementById('bcTarget').value;
+  const previewEl = document.getElementById('bcPreview');
+  const countEl = document.getElementById('bcPreviewCount');
+
+  try {
+    const res = await api.get('/admin/broadcast/preview', { params: { target } });
+    countEl.textContent = res.data.count;
+    previewEl.classList.remove('hidden');
+  } catch (err) {
+    // تجاهل الخطأ — قد لا يكون الـ endpoint موجوداً بعد
+  }
+}
+
+async function sendBroadcast() {
+  const title = document.getElementById('bcTitle').value.trim();
+  const body = document.getElementById('bcBody').value.trim();
+  const target = document.getElementById('bcTarget').value;
+
+  if (!title || !body) return showToast('العنوان والنص مطلوبان.', 'error');
+  if (title.length > 100) return showToast('العنوان طويل جداً.', 'error');
+  if (body.length > 500) return showToast('النص طويل جداً.', 'error');
+
+  const targetLabel = {
+    all: 'جميع المستخدمين',
+    active: 'المشتركين النشطين',
+    expired: 'الاشتراكات المنتهية',
+    soon: 'التي تنتهي خلال 7 أيام'
+  }[target];
+
+  customConfirm('تأكيد الإرسال', `سيتم إرسال الإشعار إلى ${targetLabel}. هل أنت متأكد؟`, async () => {
+    try {
+      const res = await api.post('/admin/broadcast', { title, body, target });
+      showToast(`تم الإرسال إلى ${res.data.sent} مستخدم.`, 'success');
+      addAlert('success', 'إشعار جماعي', `تم الإرسال إلى ${res.data.sent} مستخدم.`);
+
+      const resultEl = document.getElementById('bcResult');
+      resultEl.className = 'p-4 bg-mint/10 border border-mint rounded-xl text-sm text-forest font-bold';
+      resultEl.textContent = `✓ تم الإرسال إلى ${res.data.sent} مستخدم`;
+      resultEl.classList.remove('hidden');
+
+      document.getElementById('bcTitle').value = '';
+      document.getElementById('bcBody').value = '';
+    } catch (err) {
+      console.error('broadcast failed', err);
+      showToast(err.response?.data?.message || 'تعذّر الإرسال.', 'error');
+    }
+  });
+}
+
 /* ======================= Export CSV ======================= */
 function exportCSV(data, filename) {
   if (!data || data.length === 0) return showToast('لا توجد بيانات للتصدير.', 'error');
-  
-  const headers = ['الاسم', 'رقم الهاتف', 'تاريخ انتهاء الاشتراك', 'الحالة', 'المدة المتبقية'];
+
+  const headers = ['الاسم', 'رقم الهاتف', 'الحالة', 'تاريخ انتهاء الاشتراك', 'المدة المتبقية'];
   const now = new Date();
-  
+
   const rows = data.map(u => {
     const end = parseDate(u.subscriptionEndDate);
     const isActive = end && end > now;
@@ -1456,16 +1572,18 @@ function exportCSV(data, filename) {
       const d = daysBetween(end, now);
       remain = d > 0 ? `${d} يوم` : `منتهي`;
     }
+    let status = isActive ? 'نشط' : 'منتهي';
+    if (u.isSuspended) status = 'موقوف';
     return [
       u.name || '',
       u.phone || '',
+      status,
       end ? formatDate(end) : 'لا يوجد',
-      isActive ? 'نشط' : 'منتهي',
       remain
     ];
   });
 
-  let csvContent = '\uFEFF'; // BOM for UTF-8
+  let csvContent = '\uFEFF';
   csvContent += headers.join(',') + '\n';
   rows.forEach(row => {
     csvContent += row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',') + '\n';
@@ -1479,27 +1597,7 @@ function exportCSV(data, filename) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  showToast('تم تصدير الملف بنجاح.', 'success');
+  showToast('تم تصدير الملف.', 'success');
 }
 
-/* ======================= Boot ======================= */
-async function boot() {
-  if (!adminToken) return;
-  try {
-    await api.get('/admin/stats');
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-    addAlert('info', 'جلسة مستعادة', 'تم استعادة الجلسة السابقة.');
-    await loadData();
-  } catch (err) {
-    if (err.response && err.response.status === 401) return;
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-    await loadData();
-  }
-}
-
-boot();
-</script>
-</body>
-</html>
+/* ======================= Boot
