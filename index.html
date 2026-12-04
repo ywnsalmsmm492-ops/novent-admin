@@ -1600,4 +1600,24 @@ function exportCSV(data, filename) {
   showToast('تم تصدير الملف.', 'success');
 }
 
-/* ======================= Boot
+/* ======================= Boot ======================= */
+async function boot() {
+  if (!adminToken) return;
+  try {
+    await api.get('/admin/stats');
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    addAlert('info', 'جلسة مستعادة', 'تم استعادة الجلسة السابقة.');
+    await loadData();
+  } catch (err) {
+    if (err.response && err.response.status === 401) return;
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    await loadData();
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
