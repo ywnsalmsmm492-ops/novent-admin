@@ -842,7 +842,9 @@ async function loginAdmin() {
     addAlert('success', 'تسجيل دخول', 'تم تسجيل الدخول بنجاح.');
     await loadData();
   } catch (err) {
-    errEl.textContent = err.response?.data?.message || 'بيانات الدخول غير صحيحة.';
+    errEl.textContent = err.response
+      ? (err.response.data?.message || 'بيانات الدخول غير صحيحة.')
+      : 'تعذّر الاتصال بالخادم. قد يكون نائماً، انتظر دقيقة وأعد المحاولة.';
     errEl.classList.remove('hidden');
   } finally {
     btn.disabled = false;
@@ -883,6 +885,7 @@ function navigateTo(viewId, btnElement) {
     alerts: { t: 'التنبيهات', d: 'مركز التنبيهات والأحداث' },
     sessions: { t: 'الجلسات النشطة', d: 'جلسات الواتساب المباشرة' },
     reports: { t: 'التقارير', d: 'تصدير البيانات' },
+    pricing: { t: 'الأسعار والخطط', d: 'إدارة أسعار الاشتراك بالدولار' },
   };
 
   if (titles[viewId]) {
@@ -904,6 +907,7 @@ function navigateTo(viewId, btnElement) {
   }
 
   if (viewId === 'broadcast') previewBroadcast();
+  if (viewId === 'pricing') loadPricing();
 
   if (window.innerWidth < 1024) toggleSidebar(false);
 }
@@ -1640,86 +1644,70 @@ async function boot() {
   }
 }
 
-// ==========================================
-// كود إدارة الأسعار (النسخة الذكية)
-// ==========================================
-
-// دالة جلب الأسعار
+/* ======================= Pricing ======================= */
 async function loadPricing() {
-    try {
-        const res = await fetch('/api/plans');
-        const data = await res.json();
-        const list = document.getElementById('pricingList');
-        if (!list) return;
-        
-        list.innerHTML = '';
+  const list = document.getElementById('pricingList');
+  if (!list) return;
+  try {
+    const res = await api.get('/plans');
+    const plans = res.data?.plans || [];
+    list.innerHTML = '';
 
-        if (!data.plans || data.plans.length === 0) {
-            list.innerHTML = '<p class="text-slate text-center p-4">لا توجد خطط مسجلة حالياً.</p>';
-            return;
-        }
-
-        data.plans.forEach(plan => {
-            list.innerHTML += `
-                <div class="flex items-center gap-4 p-4 bg-pearl rounded-xl border border-mist">
-                    <div class="flex-1">
-                        <p class="font-bold text-obsidian">${plan.name}</p>
-                        <p class="text-xs text-slate">${plan.days} يوم</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-sm text-slate">$</span>
-                        <input type="number" id="price_${plan.id}" value="${plan.priceUSD}" class="w-20 bg-white border border-mist rounded-lg px-3 py-2 text-center focus-ring">
-                    </div>
-                    <button onclick="savePrice('${plan.id}')" class="bg-forest hover:bg-obsidian text-white px-4 py-2 rounded-lg text-sm transition">حفظ</button>
-                </div>
-            `;
-        });
-    } catch (e) { console.error("خطأ في جلب الأسعار:", e); }
-}
-
-// دالة حفظ السعر
-async function savePrice(id) {
-    const newPrice = document.getElementById(`price_${id}`).value;
-    try {
-        // محاولة جلب التوكن بأي طريقة كانت في مشروعك
-        let token = '';
-        if (typeof state !== 'undefined' && state.token) token = state.token;
-        else if (localStorage.getItem('adminToken')) token = localStorage.getItem('adminToken');
-        else if (localStorage.getItem('token')) token = localStorage.getItem('token');
-
-        const res = await fetch('/api/admin/plans/update', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ id, priceUSD: newPrice })
-        });
-        const data = await res.json();
-        if (data.success) {
-            alert("تم تحديث السعر بنجاح!");
-        } else {
-            alert("فشل التحديث: " + data.message);
-        }
-    } catch (e) { alert("خطأ في الاتصال بالسيرفر"); }
-}
-
-// دالة "ذكية" لفتح صفحة الأسعار بدون الحاجة لدالة navigateTo
-document.addEventListener('click', function(e) {
-    // البحث عن الرابط الذي يحتوي على كلمة "الأسعار والخطط"
-    const link = e.target.closest('a');
-    if (link && link.innerText.includes('الأسعار والخطط')) {
-        e.preventDefault(); // منع السلوك الافتراضي
-        
-        // إخفاء كل الصفحات
-        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
-        
-        // إظهار صفحة الأسعار
-        const pricingView = document.getElementById('view-pricing');
-        if (pricingView) pricingView.classList.add('active');
-        
-        // تغيير عنوان الصفحة (اختياري)
-        const pageTitle = document.getElementById('pageTitle');
-        if (pageTitle) pageTitle.innerText = 'الأسعار والخطط';
-        
-        // جلب الأسعار من السيرفر
-        loadPricing();
+    if (plans.length === 0) {
+      list.innerHTML = '<p class="text-slate text-center p-4">لا توجد خطط مسجلة حالياً.</p>';
+      return;
     }
-});
+
+    plans.forEach(plan => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-4 p-4 bg-pearl rounded-xl border border-mist';
+
+      const info = document.createElement('div');
+      info.className = 'flex-1';
+      const n = document.createElement('p');
+      n.className = 'font-bold text-obsidian';
+      n.textContent = plan.name;
+      const d = document.createElement('p');
+      d.className = 'text-xs text-slate';
+      d.textContent = `${plan.days} يوم`;
+      info.append(n, d);
+
+      const priceWrap = document.createElement('div');
+      priceWrap.className = 'flex items-center gap-2';
+      const cur = document.createElement('span');
+      cur.className = 'text-sm text-slate';
+      cur.textContent = '$';
+      const input = document.createElement('input');
+      input.type = 'number'; input.min = '0'; input.step = '0.01';
+      input.value = plan.priceUSD;
+      input.className = 'w-24 bg-white border border-mist rounded-lg px-3 py-2 text-center focus-ring';
+      priceWrap.append(cur, input);
+
+      const btn = document.createElement('button');
+      btn.className = 'bg-forest hover:bg-obsidian text-white px-4 py-2 rounded-lg text-sm transition';
+      btn.textContent = 'حفظ';
+      btn.onclick = () => savePrice(plan.id, input.value);
+
+      row.append(info, priceWrap, btn);
+      list.appendChild(row);
+    });
+  } catch (err) {
+    showToast('تعذّر جلب الأسعار.', 'error');
+  }
+}
+
+async function savePrice(id, value) {
+  const price = Number(value);
+  if (!Number.isFinite(price) || price < 0) return showToast('السعر غير صالح.', 'error');
+  try {
+    await api.post('/admin/plans/update', { id, priceUSD: price });
+    showToast('تم تحديث السعر.', 'success');
+  } catch (err) {
+    showToast(err.response?.data?.message || 'تعذّر تحديث السعر.', 'error');
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
