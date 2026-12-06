@@ -137,6 +137,10 @@ tailwind.config = {
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
         <span>إشعار جماعي</span>
       </a>
+            <a href="#" onclick="navigateTo('pricing', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>الأسعار والخطط</span>
+      </a>
 
       <p class="px-4 text-xs font-bold text-white/40 mb-2 mt-6">النظام</p>
       <a href="#" onclick="navigateTo('alerts', this)" class="nav-link flex items-center justify-between px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
@@ -384,6 +388,25 @@ tailwind.config = {
             <div id="emptyStateSessions" class="hidden p-12 text-center">
               <p class="font-medium">لا توجد جلسات نشطة حالياً</p>
             </div>
+          </div>
+        </div>
+      </div>
+  
+      <!-- ===== Pricing ===== -->
+      <div id="view-pricing" class="view-section max-w-2xl mx-auto space-y-6">
+        <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-10 h-10 rounded-xl bg-mint/15 flex items-center justify-center text-forest">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold">إدارة أسعار الاشتراك</h2>
+              <p class="text-sm text-slate">تحكم في الأسعار التي تظهر للمستخدمين في التطبيق (بالدولار)</p>
+            </div>
+          </div>
+
+          <div id="pricingList" class="space-y-4">
+            <!-- سيتم تعبئتها بالجافاسكربت تلقائياً -->
           </div>
         </div>
       </div>
@@ -1617,7 +1640,86 @@ async function boot() {
   }
 }
 
-boot();
-</script>
-</body>
-</html>
+// ==========================================
+// كود إدارة الأسعار (النسخة الذكية)
+// ==========================================
+
+// دالة جلب الأسعار
+async function loadPricing() {
+    try {
+        const res = await fetch('/api/plans');
+        const data = await res.json();
+        const list = document.getElementById('pricingList');
+        if (!list) return;
+        
+        list.innerHTML = '';
+
+        if (!data.plans || data.plans.length === 0) {
+            list.innerHTML = '<p class="text-slate text-center p-4">لا توجد خطط مسجلة حالياً.</p>';
+            return;
+        }
+
+        data.plans.forEach(plan => {
+            list.innerHTML += `
+                <div class="flex items-center gap-4 p-4 bg-pearl rounded-xl border border-mist">
+                    <div class="flex-1">
+                        <p class="font-bold text-obsidian">${plan.name}</p>
+                        <p class="text-xs text-slate">${plan.days} يوم</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm text-slate">$</span>
+                        <input type="number" id="price_${plan.id}" value="${plan.priceUSD}" class="w-20 bg-white border border-mist rounded-lg px-3 py-2 text-center focus-ring">
+                    </div>
+                    <button onclick="savePrice('${plan.id}')" class="bg-forest hover:bg-obsidian text-white px-4 py-2 rounded-lg text-sm transition">حفظ</button>
+                </div>
+            `;
+        });
+    } catch (e) { console.error("خطأ في جلب الأسعار:", e); }
+}
+
+// دالة حفظ السعر
+async function savePrice(id) {
+    const newPrice = document.getElementById(`price_${id}`).value;
+    try {
+        // محاولة جلب التوكن بأي طريقة كانت في مشروعك
+        let token = '';
+        if (typeof state !== 'undefined' && state.token) token = state.token;
+        else if (localStorage.getItem('adminToken')) token = localStorage.getItem('adminToken');
+        else if (localStorage.getItem('token')) token = localStorage.getItem('token');
+
+        const res = await fetch('/api/admin/plans/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ id, priceUSD: newPrice })
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert("تم تحديث السعر بنجاح!");
+        } else {
+            alert("فشل التحديث: " + data.message);
+        }
+    } catch (e) { alert("خطأ في الاتصال بالسيرفر"); }
+}
+
+// دالة "ذكية" لفتح صفحة الأسعار بدون الحاجة لدالة navigateTo
+document.addEventListener('click', function(e) {
+    // البحث عن الرابط الذي يحتوي على كلمة "الأسعار والخطط"
+    const link = e.target.closest('a');
+    if (link && link.innerText.includes('الأسعار والخطط')) {
+        e.preventDefault(); // منع السلوك الافتراضي
+        
+        // إخفاء كل الصفحات
+        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        
+        // إظهار صفحة الأسعار
+        const pricingView = document.getElementById('view-pricing');
+        if (pricingView) pricingView.classList.add('active');
+        
+        // تغيير عنوان الصفحة (اختياري)
+        const pageTitle = document.getElementById('pageTitle');
+        if (pageTitle) pageTitle.innerText = 'الأسعار والخطط';
+        
+        // جلب الأسعار من السيرفر
+        loadPricing();
+    }
+});
