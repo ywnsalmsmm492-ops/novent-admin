@@ -531,12 +531,12 @@ tailwind.config = {
       <button onclick="closeModal('userModal')" class="p-2 rounded-lg hover:bg-pearl transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
     <div id="userModalBody"></div>
-    <div class="flex gap-2 mt-6">
-      <button id="userModalRenewBtn" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition text-sm">تجديد</button>
-      <button id="userModalResetBtn" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist text-sm">كلمة المرور</button>
-      <button id="userModalSuspendBtn" class="flex-1 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition text-sm">إيقاف</button>
-    </div>
-  </div>
+    <div class="grid grid-cols-2 gap-2 mt-6">
+  <button id="userModalRenewBtn" class="bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition text-sm">تجديد</button>
+  <button id="userModalSetDaysBtn" class="bg-mint/20 hover:bg-mint/30 text-forest py-2.5 rounded-xl font-medium transition text-sm">تعيين أيام</button>
+  <button id="userModalResetBtn" class="bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist text-sm">كلمة المرور</button>
+  <button id="userModalSuspendBtn" class="col-span-2 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition text-sm">إيقاف</button>
+  <button id="userModalDeleteSubBtn" class="col-span-2 bg-obsidian hover:bg-black text-coral py-2.5 rounded-xl font-medium transition text-sm border border-coral/30">حذف الاشتراك نهائياً</button>
 </div>
 
 <!-- Renew -->
@@ -552,6 +552,11 @@ tailwind.config = {
     </div>
     <label class="block text-sm font-medium mb-1.5">رقم الهاتف</label>
     <input id="renewPhone" type="text" inputmode="tel" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-4 text-obsidian transition">
+    <label class="block text-sm font-medium mb-1.5">نوع العملية</label>
+<div class="flex gap-1 bg-pearl p-1 rounded-xl mb-4">
+  <button type="button" onclick="setRenewMode('add')" id="mode-add" class="flex-1 py-2 rounded-lg text-sm font-medium bg-white shadow-sm">➕ إضافة أيام</button>
+  <button type="button" onclick="setRenewMode('set')" id="mode-set" class="flex-1 py-2 rounded-lg text-sm font-medium text-slate">🎯 تعيين المتبقي</button>
+</div>
     <label class="block text-sm font-medium mb-1.5">المدة (بالأيام)</label>
     <div class="flex gap-2 mb-3">
       <button type="button" onclick="setRenewDays(30)" class="flex-1 bg-pearl hover:bg-mint/20 border border-mist hover:border-mint rounded-lg py-2 text-xs font-medium transition">30</button>
@@ -1326,6 +1331,10 @@ function openUserProfile(user) {
   const suspBtn = document.getElementById('userModalSuspendBtn');
   suspBtn.textContent = user.isSuspended ? 'تفعيل الحساب' : 'إيقاف الحساب';
   suspBtn.className = `flex-1 py-2.5 rounded-xl font-medium transition text-sm ${user.isSuspended ? 'bg-mint hover:bg-mint/90 text-forest' : 'bg-coral hover:bg-coral/90 text-white'}`;
+  
+ 
+  document.getElementById('userModalDeleteSubBtn').onclick = () => { closeModal('userModal'); confirmDeleteSubscription(getUserId(user)); };
+  document.getElementById('userModalSetDaysBtn').onclick = () => { closeModal('userModal'); openRenewModal(user.phone); setRenewMode('set'); };
 
   openModal('userModal');
 }
@@ -1342,25 +1351,32 @@ function setRenewDays(n) { document.getElementById('renewDays').value = n; }
 function submitRenew() {
   const phone = document.getElementById('renewPhone').value.trim();
   const days = parseInt(document.getElementById('renewDays').value, 10);
+  const currentMode = window.renewMode || 'add'; // الافتراضي إضافة
 
   if (!phone) return showToast('يرجى إدخال رقم الهاتف.', 'error');
-  if (!days || days < 1 || days > 3650) return showToast('المدة يجب أن تكون بين 1 و 3650 يوم.', 'error');
+  if (isNaN(days) || days < 0 || days > 3650) return showToast('المدة يجب أن تكون بين 0 و 3650 يوم.', 'error');
 
-  customConfirm('تأكيد التجديد', `سيتم تجديد اشتراك الرقم ${phone} لمدة ${days} يوم.`, async () => {
+  customConfirm('تأكيد العملية', `سيتم ${currentMode === 'set' ? 'تعيين المتبقي إلى' : 'تجديد'} اشتراك الرقم ${phone} لمدة ${days} يوم.`, async () => {
     const btn = document.getElementById('renewSubmitBtn');
     const txt = document.getElementById('renewBtnText');
     const sp = document.getElementById('renewSpinner');
     btn.disabled = true; txt.textContent = 'جارٍ...'; sp.classList.remove('hidden');
 
     try {
-      await api.post('/admin/renew', { phone, days: Number(days) });
+      if (currentMode === 'set') {
+        const u = state.users.find(x => x.phone === phone);
+        if (!u) throw new Error('المستخدم غير موجود في القائمة');
+        await api.post(`/admin/users/${getUserId(u)}/set-days`, { days });
+        showToast(`تم تعيين ${days} يوم بنجاح.`, 'success');
+      } else {
+        await api.post('/admin/renew', { phone, days: Number(days) });
+        showToast(`تم تجديد الاشتراك ${days} يوم بنجاح.`, 'success');
+      }
       closeModal('renewModal');
-      showToast(`تم تجديد الاشتراك ${days} يوم بنجاح.`, 'success');
-      addAlert('success', 'تجديد ناجح', `تم تجديد ${phone} لمدة ${days} يوم.`, phone);
+      addAlert('success', 'عملية ناجحة', `تم تحديث اشتراك ${phone}.`, phone);
       await loadData();
     } catch (err) {
-      showToast(err.response?.data?.message || 'تعذّر التجديد.', 'error');
-      addAlert('error', 'فشل التجديد', `تعذر تجديد ${phone}.`, phone);
+      showToast(err.response?.data?.message || err.message || 'تعذّر الحفظ.', 'error');
     } finally {
       btn.disabled = false; txt.textContent = 'تأكيد'; sp.classList.add('hidden');
     }
@@ -1706,6 +1722,28 @@ async function savePrice(id, value) {
     showToast(err.response?.data?.message || 'تعذّر تحديث السعر.', 'error');
   }
 }
+window.confirmDeleteSubscription = function(userId) {
+  customConfirm('حذف الاشتراك', 'سيتم إلغاء الاشتراك وقطع جلسة الواتساب فوراً. هل أنت متأكد؟', async () => {
+    try {
+      await api.post(`/admin/users/${userId}/reset-subscription`);
+      showToast('تم حذف الاشتراك', 'success');
+      closeModal('userModal');
+      await loadData();
+    } catch (e) { 
+      showToast(e.response?.data?.message || 'فشل الحذف', 'error'); 
+    }
+  });
+};
+
+// 👇 ضع الكود الجديد هنا تحت القوس مباشرة 👇
+window.setRenewMode = function(m) {
+  window.renewMode = m;
+  document.getElementById('mode-add').className = 'flex-1 py-2 rounded-lg text-sm font-medium ' + (m === 'add' ? 'bg-white shadow-sm' : 'text-slate');
+  document.getElementById('mode-set').className = 'flex-1 py-2 rounded-lg text-sm font-medium ' + (m === 'set' ? 'bg-white shadow-sm' : 'text-slate');
+};
+// 👆 نهاية الكود الجديد 👆
+
+// تأكد أن هذا السطر يبقى في النهاية
 
 boot();
 </script>
