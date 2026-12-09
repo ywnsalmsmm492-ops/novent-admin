@@ -411,69 +411,78 @@ tailwind.config = {
         </div>
       </div>
 
-      <!-- ===== Broadcast ===== -->
-      <div id="view-broadcast" class="view-section max-w-2xl mx-auto space-y-6">
-        <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
-          <div class="flex items-center gap-3 mb-1">
-            <div class="w-10 h-10 rounded-xl bg-mint/15 flex items-center justify-center text-forest">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
-            </div>
-            <div>
-              <h2 class="text-lg font-bold">الإشعارات الجماعية</h2>
-              <p class="text-sm text-slate">أرسل إشعاراً لفئة محددة من المستخدمين</p>
-            </div>
-          </div>
+<!-- ===== Broadcast ===== -->
+<div id="view-broadcast" class="view-section max-w-2xl mx-auto space-y-6">
+  <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
+    <div class="flex items-center gap-3 mb-1">
+      <div class="w-10 h-10 rounded-xl bg-mint/15 flex items-center justify-center text-forest">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+      </div>
+      <div>
+        <h2 class="text-lg font-bold">الإشعارات الجماعية</h2>
+        <p class="text-sm text-slate">أرسل إشعاراً لفئة محددة من المستخدمين</p>
+      </div>
+    </div>
 
-          <div class="mt-6 space-y-4">
-            <div>
-              <label class="block text-sm font-medium mb-1.5">العنوان</label>
-              <input id="bcTitle" type="text" maxlength="100" placeholder="مثال: صيانة مجدولة" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition">
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium mb-1.5">نص الإشعار</label>
-              <textarea id="bcBody" maxlength="500" rows="4" placeholder="اكتب نص الإشعار..." class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition resize-none"></textarea>
-              <p class="text-[11px] text-slate mt-1">500 حرف كحد أقصى</p>
-            </div>
-
-            <div>
-              <label class="block text-sm font-medium mb-1.5">الفئة المستهدفة</label>
-              <select id="bcTarget" onchange="previewBroadcast()" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition">
-                <option value="all">جميع المستخدمين</option>
-                <option value="active">المشتركون النشطون</option>
-                <option value="expired">الاشتراكات المنتهية</option>
-                <option value="soon">تنتهي خلال 7 أيام</option>
-              </select>
-            </div>
-
-            <div id="bcPreview" class="hidden p-4 bg-pearl border border-mist rounded-xl text-sm">
-              <span class="font-bold">عدد المستلمين المتوقع:</span> <span id="bcPreviewCount" class="text-forest font-bold">—</span>
-            </div>
-
-            <div id="bcResult" class="hidden"></div>
-
-            <div class="flex gap-2 pt-2">
-              <button onclick="previewBroadcast()" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-3 rounded-xl font-medium transition border border-mist">
-                حساب المستلمين
-              </button>
-              <button onclick="sendBroadcast()" class="flex-1 bg-forest hover:bg-obsidian text-white py-3 rounded-xl font-medium transition flex items-center justify-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
-                إرسال
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
-          <h3 class="font-bold mb-3 text-sm">ملاحظات مهمة</h3>
-          <ul class="text-xs text-slate space-y-2">
-            <li class="flex gap-2"><span class="text-mint">•</span> سيظهر الإشعار داخل تطبيق NOVENT في قسم الإشعارات.</li>
-            <li class="flex gap-2"><span class="text-mint">•</span> المستخدم يرى الإشعار فور فتح التطبيق أو في الدورة التالية من المزامنة (15 ثانية).</li>
-            <li class="flex gap-2"><span class="text-mint">•</span> الإشعار يُحفظ في قاعدة البيانات ويمكن للمستخدم قراءته لاحقاً.</li>
-          </ul>
-        </div>
+    <div class="mt-6 space-y-4">
+      <div>
+        <label class="block text-sm font-medium mb-1.5">العنوان</label>
+        <input id="bcTitle" type="text" maxlength="100" placeholder="مثال: صيانة مجدولة"
+               class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition">
       </div>
 
+      <div>
+        <label class="block text-sm font-medium mb-1.5">نص الإشعار</label>
+        <textarea id="bcBody" maxlength="500" rows="4" placeholder="اكتب نص الإشعار..."
+                  class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition resize-none"></textarea>
+        <p class="text-[11px] text-slate mt-1">500 حرف كحد أقصى</p>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1.5">الفئة المستهدفة</label>
+        <select id="bcTarget" onchange="previewBroadcast()"
+                class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition">
+          <option value="all">جميع المستخدمين</option>
+          <option value="active">المشتركون النشطون</option>
+          <option value="expired">الاشتراكات المنتهية</option>
+          <option value="soon">تنتهي خلال 7 أيام</option>
+        </select>
+      </div>
+
+      <div id="bcPreview" class="hidden p-4 bg-pearl border border-mist rounded-xl text-sm">
+        <span class="font-bold">عدد المستلمين المتوقع:</span>
+        <span id="bcPreviewCount" class="text-forest font-bold">—</span>
+      </div>
+
+      <div id="bcResult" class="hidden"></div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="previewBroadcast()" id="bcPreviewBtn"
+                class="flex-1 bg-pearl hover:bg-mist text-obsidian py-3 rounded-xl font-medium transition border border-mist">
+          حساب المستلمين
+        </button>
+        <button type="button" onclick="sendBroadcast()" id="bcSendBtn"
+                class="flex-1 bg-forest hover:bg-obsidian text-white py-3 rounded-xl font-medium transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+          <span id="bcSendText">إرسال</span>
+          <svg id="bcSendIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>
+          <svg id="bcSendSpinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
+    <h3 class="font-bold mb-3 text-sm">ملاحظات مهمة</h3>
+    <ul class="text-xs text-slate space-y-2">
+      <li class="flex gap-2"><span class="text-mint">•</span> سيظهر الإشعار داخل تطبيق NOVENT في قسم الإشعارات.</li>
+      <li class="flex gap-2"><span class="text-mint">•</span> المستخدم يرى الإشعار فور فتح التطبيق أو في الدورة التالية (15 ثانية).</li>
+      <li class="flex gap-2"><span class="text-mint">•</span> الإشعار يُحفظ في قاعدة البيانات ويمكن قراءته لاحقاً.</li>
+    </ul>
+  </div>
+</div>
       <!-- ===== Reports ===== -->
       <div id="view-reports" class="view-section max-w-4xl mx-auto">
         <div class="bg-white rounded-2xl border border-mist shadow-card p-6">
@@ -538,6 +547,9 @@ tailwind.config = {
   <button id="userModalSuspendBtn" class="col-span-2 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition text-sm">إيقاف</button>
   <button id="userModalDeleteSubBtn" class="col-span-2 bg-obsidian hover:bg-black text-coral py-2.5 rounded-xl font-medium transition text-sm border border-coral/30">حذف الاشتراك نهائياً</button>
 </div>
+
+</div>  <!-- ✅ يغلق .relative.bg-white -->
+</div>  <!-- ✅ يغلق #userModal -->
 
 <!-- Renew -->
 <div id="renewModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
