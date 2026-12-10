@@ -545,11 +545,32 @@ tailwind.config = {
   <button id="userModalSetDaysBtn" class="bg-mint/20 hover:bg-mint/30 text-forest py-2.5 rounded-xl font-medium transition text-sm">تعيين أيام</button>
   <button id="userModalResetBtn" class="bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist text-sm">كلمة المرور</button>
   <button id="userModalSuspendBtn" class="col-span-2 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition text-sm">إيقاف</button>
+  <button id="userModalDevicesBtn" class="col-span-2 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition text-sm flex items-center justify-center gap-2">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 18h.01M8 21h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2z"/></svg>
+    إدارة الأجهزة المصرح بها
+  </button>
   <button id="userModalDeleteSubBtn" class="col-span-2 bg-obsidian hover:bg-black text-coral py-2.5 rounded-xl font-medium transition text-sm border border-coral/30">حذف الاشتراك نهائياً</button>
 </div>
 
 </div>  <!-- ✅ يغلق .relative.bg-white -->
 </div>  <!-- ✅ يغلق #userModal -->
+  <!-- User Devices Modal -->
+<div id="devicesModal" class="fixed inset-0 z-[65] hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onclick="closeModal('devicesModal')"></div>
+  <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-lg p-6 animate-slide-up flex flex-col max-h-[90vh]">
+    <div class="flex items-start justify-between mb-4 shrink-0">
+      <div>
+        <h3 class="text-lg font-bold">أجهزة المستخدم</h3>
+        <p class="text-sm text-slate" id="devicesUserName">—</p>
+      </div>
+      <button onclick="closeModal('devicesModal')" class="p-2 rounded-lg hover:bg-pearl transition"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    
+    <div id="devicesListContainer" class="overflow-y-auto space-y-3 flex-1 custom-scrollbar">
+      <!-- سيتم تعبئتها بالجافاسكربت -->
+    </div>
+  </div>
+</div>
 
 <!-- Renew -->
 <div id="renewModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
@@ -825,7 +846,7 @@ function customConfirm(title, message, onConfirm) {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    ['userModal','renewModal','resetModal','confirmModal'].forEach(closeModal);
+    ['userModal','devicesModal','renewModal','resetModal','confirmModal'].forEach(closeModal);
     toggleSidebar(false);
   }
 });
@@ -1347,6 +1368,8 @@ function openUserProfile(user) {
  
   document.getElementById('userModalDeleteSubBtn').onclick = () => { closeModal('userModal'); confirmDeleteSubscription(getUserId(user)); };
   document.getElementById('userModalSetDaysBtn').onclick = () => { closeModal('userModal'); openRenewModal(user.phone); setRenewMode('set'); };
+  document.getElementById('userModalDevicesBtn').onclick = () => { closeModal('userModal'); openDevicesModal(getUserId(user), user.name || user.phone); 
+  };
 
   openModal('userModal');
 }
@@ -1757,6 +1780,102 @@ window.setRenewMode = function(m) {
 
 // تأكد أن هذا السطر يبقى في النهاية
 
+/* ======================= User Devices Management ======================= */
+let currentDevicesUserId = null;
+
+async function openDevicesModal(userId, userName) {
+  currentDevicesUserId = userId;
+  document.getElementById('devicesUserName').textContent = `المستخدم: ${userName}`;
+  openModal('devicesModal');
+  await loadDevicesList();
+}
+
+async function loadDevicesList() {
+  const container = document.getElementById('devicesListContainer');
+  container.innerHTML = '<div class="text-center p-4 text-slate text-sm skeleton">جاري تحميل الأجهزة...</div>';
+  
+  try {
+    const res = await api.get(`/admin/users/${currentDevicesUserId}/devices`);
+    const devices = res.data.devices || [];
+    container.innerHTML = '';
+
+    if (devices.length === 0) {
+      container.innerHTML = '<div class="text-center p-6 border border-mist border-dashed rounded-xl text-slate text-sm">لا توجد أجهزة مسجلة لهذا المستخدم.</div>';
+      return;
+    }
+
+    devices.forEach(d => {
+      const card = document.createElement('div');
+      card.className = 'p-4 border border-mist rounded-xl bg-pearl flex flex-col gap-3';
+      
+      let statusBadge = '';
+      let actions = '';
+
+      if (d.status === 'trusted') {
+        statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-mint/20 text-forest">موثوق (نشط)</span>';
+        actions = `<button onclick="handleDeviceAction('${d.deviceId}', 'revoke')" class="text-xs text-coral font-bold hover:underline">إيقاف الجهاز</button>`;
+      } else if (d.status === 'pending') {
+        statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-100 text-yellow-700">في انتظار الموافقة</span>';
+        actions = `<button onclick="handleDeviceAction('${d.deviceId}', 'approve')" class="text-xs text-forest font-bold hover:underline">موافقة وترخيص</button>`;
+      } else {
+        statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-coral/10 text-coral">موقوف</span>';
+        actions = `<button onclick="handleDeviceAction('${d.deviceId}', 'approve')" class="text-xs text-forest font-bold hover:underline">إعادة تفعيل</button>`;
+      }
+
+      const time = d.lastSeen ? new Intl.DateTimeFormat('ar-EG', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(d.lastSeen)) : '—';
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-white border border-mist flex items-center justify-center text-slate">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 18h.01M8 21h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2z"/></svg>
+            </div>
+            <div>
+              <p class="font-bold text-sm text-obsidian">${d.deviceName || 'جهاز غير معروف'}</p>
+              <p class="text-[11px] text-slate font-mono mt-0.5">${d.deviceId}</p>
+            </div>
+          </div>
+          ${statusBadge}
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate bg-white p-2 rounded-lg border border-mist">
+          <span>IP: ${d.ip || 'غير معروف'}</span>
+          <span>آخر نشاط: ${time}</span>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          ${actions}
+          <button onclick="handleDeviceAction('${d.deviceId}', 'delete')" class="text-xs text-slate hover:text-coral transition">حذف نهائي</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+  } catch (err) {
+    container.innerHTML = '<div class="text-center p-4 text-coral text-sm">تعذر جلب الأجهزة.</div>';
+  }
+}
+
+async function handleDeviceAction(deviceId, action) {
+  if (action === 'delete') {
+    customConfirm('حذف الجهاز', 'هل أنت متأكد من حذف هذا الجهاز نهائياً؟ سيحتاج المستخدم للدخول من جديد.', async () => {
+      try {
+        await api.delete(`/admin/users/${currentDevicesUserId}/devices/${deviceId}`);
+        showToast('تم حذف الجهاز.', 'success');
+        await loadDevicesList();
+      } catch (e) { showToast('فشل الحذف.', 'error'); }
+    });
+    return;
+  }
+
+  try {
+    await api.post(`/admin/users/${currentDevicesUserId}/devices/${deviceId}/${action}`);
+    showToast(action === 'approve' ? 'تم ترخيص الجهاز بنجاح ✅' : 'تم إيقاف الجهاز.', 'success');
+    await loadDevicesList();
+    addAlert('success', 'تحديث جهاز', `تم ${action === 'approve' ? 'ترخيص' : 'إيقاف'} جهاز للمستخدم.`);
+  } catch (e) {
+    showToast('فشل تحديث حالة الجهاز.', 'error');
+  }
+}
+  
 boot();
 </script>
 </body>
