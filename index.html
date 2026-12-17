@@ -154,6 +154,14 @@ tailwind.config = {
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         <span>الجلسات النشطة</span>
       </a>
+     <a href="#" onclick="navigateTo('staff', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span>الموظفون</span>
+      </a>
       <a href="#" onclick="navigateTo('reports', this)" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-white/70 hover:bg-white/5 hover:text-white">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
         <span>التقارير والتصدير</span>
@@ -522,6 +530,43 @@ tailwind.config = {
         </div>
       </div>
 
+               <!-- ===== Staff ===== -->
+      <div id="view-staff" class="view-section max-w-7xl mx-auto">
+        <div class="bg-white rounded-2xl border border-mist shadow-card overflow-hidden flex flex-col h-[calc(100vh-8rem)]">
+          <div class="p-4 sm:p-6 border-b border-mist shrink-0">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-bold">الموظفون</h2>
+                <p id="staffCount" class="text-sm text-slate">—</p>
+              </div>
+              <button onclick="openStaffModal()" class="flex items-center gap-2 text-sm font-medium bg-forest hover:bg-obsidian text-white px-4 py-2 rounded-xl transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                موظف جديد
+              </button>
+            </div>
+          </div>
+          <div class="overflow-auto flex-1">
+            <table class="w-full text-right text-sm">
+              <thead class="bg-pearl/80 text-slate text-xs sticky top-0 z-10 backdrop-blur-md">
+                <tr>
+                  <th class="px-6 py-3 font-medium">الموظف</th>
+                  <th class="px-6 py-3 font-medium">اسم المستخدم</th>
+                  <th class="px-6 py-3 font-medium">الصلاحيات</th>
+                  <th class="px-6 py-3 font-medium hidden md:table-cell">آخر دخول</th>
+                  <th class="px-6 py-3 font-medium">الحالة</th>
+                  <th class="px-6 py-3 font-medium text-left">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="staffTableBody" class="divide-y divide-mist/50"></tbody>
+            </table>
+            <div id="emptyStateStaff" class="hidden p-12 text-center">
+              <p class="font-medium">لا يوجد موظفون بعد</p>
+              <p class="text-xs text-slate mt-2">اضغط "موظف جديد" لإضافة أول موظف</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </main>
   </div>
 </div>
@@ -654,6 +699,46 @@ tailwind.config = {
   </div>
 </div>
 
+<!-- Staff Create/Edit Modal -->
+<div id="staffModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onclick="closeModal('staffModal')"></div>
+  <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-lg p-6 animate-slide-up flex flex-col max-h-[90vh]">
+    <div class="flex items-start justify-between mb-4 shrink-0">
+      <div>
+        <h3 id="staffModalTitle" class="text-lg font-bold">موظف جديد</h3>
+        <p id="staffModalSubtitle" class="text-sm text-slate">—</p>
+      </div>
+      <button onclick="closeModal('staffModal')" class="p-2 rounded-lg hover:bg-pearl transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="overflow-y-auto flex-1 space-y-3 pr-1">
+      <div>
+        <label class="block text-sm font-medium mb-1.5">الاسم الظاهر</label>
+        <input id="staffName" type="text" placeholder="أحمد محمد" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition">
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1.5">اسم المستخدم</label>
+        <input id="staffUsername" type="text" placeholder="ahmed" dir="ltr" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition">
+        <p class="text-[11px] text-slate mt-1">أحرف إنجليزية/أرقام/_ فقط (3-32)</p>
+      </div>
+      <div id="staffPasswordRow">
+        <label class="block text-sm font-medium mb-1.5">كلمة المرور</label>
+        <input id="staffPassword" type="password" placeholder="6 أحرف على الأقل" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 text-obsidian transition">
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-2">الصلاحيات</label>
+        <div id="staffPermsList" class="space-y-2"></div>
+      </div>
+    </div>
+    <div class="flex gap-2 pt-4 border-t border-mist mt-4 shrink-0">
+      <button onclick="closeModal('staffModal')" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist">إلغاء</button>
+      <button id="staffSaveBtn" onclick="saveStaff()" class="flex-1 bg-forest hover:bg-obsidian text-white py-2.5 rounded-xl font-medium transition">إنشاء الموظف</button>
+    </div>
+  </div>
+</div>
+
+  
 <!-- Toasts -->
 <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-[80] space-y-2 w-[calc(100%-3rem)] sm:w-auto"></div>
 
@@ -685,9 +770,12 @@ const state = {
   alerts: [],
   sessions: [],
   currentView: 'overview',
-  lastUpdated: null
+  lastUpdated: null,
+  adminUser: null,
+  staffList: [],
+  editingStaffId: null
 };
-
+  
 let searchTimer = null;
 let confirmCallback = null;
 let distChart = null;
@@ -873,11 +961,13 @@ async function loginAdmin() {
 
   try {
     const res = await axios.post(`${API_URL}/admin/login`, { username, password });
-    adminToken = res.data.token;
-    localStorage.setItem('adminToken', adminToken);
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-    addAlert('success', 'تسجيل دخول', 'تم تسجيل الدخول بنجاح.');
+adminToken = res.data.token;
+state.adminUser = res.data.user || { username, name: 'المدير العام', role: 'admin' };
+localStorage.setItem('adminToken', adminToken);
+localStorage.setItem('adminUser', JSON.stringify(state.adminUser));
+document.getElementById('loginScreen').classList.add('hidden');
+document.getElementById('app').classList.remove('hidden');
+addAlert('success', 'تسجيل دخول', 'تم تسجيل الدخول بنجاح.');
     await loadData();
   } catch (err) {
     errEl.textContent = err.response
@@ -893,7 +983,9 @@ async function loginAdmin() {
 
 function handleAuthFailure() {
   adminToken = null;
+  state.adminUser = null;
   localStorage.removeItem('adminToken');
+  localStorage.removeItem('adminUser');
   document.getElementById('app').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
   showToast('انتهت الجلسة، يرجى تسجيل الدخول مجدداً.', 'error');
@@ -914,7 +1006,7 @@ function navigateTo(viewId, btnElement) {
   document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
   if (btnElement) btnElement.classList.add('active');
 
-  const titles = {
+    const titles = {
     overview: { t: 'نظرة عامة', d: 'ملخص أداء المنصة' },
     analytics: { t: 'التحليلات', d: 'مؤشرات الأداء والرسوم البيانية' },
     users: { t: 'المستخدمون', d: 'إدارة حسابات المستخدمين' },
@@ -924,8 +1016,8 @@ function navigateTo(viewId, btnElement) {
     sessions: { t: 'الجلسات النشطة', d: 'جلسات الواتساب المباشرة' },
     reports: { t: 'التقارير', d: 'تصدير البيانات' },
     pricing: { t: 'الأسعار والخطط', d: 'إدارة أسعار الاشتراك بالدولار' },
+    staff: { t: 'الموظفون', d: 'إدارة الموظفين والصلاحيات' },
   };
-
   if (titles[viewId]) {
     document.getElementById('pageTitle').textContent = titles[viewId].t;
     document.getElementById('pageDesc').textContent = titles[viewId].d;
@@ -944,8 +1036,9 @@ function navigateTo(viewId, btnElement) {
     if (sessionsInterval) { clearInterval(sessionsInterval); sessionsInterval = null; }
   }
 
-  if (viewId === 'broadcast') previewBroadcast();
+   if (viewId === 'broadcast') previewBroadcast();
   if (viewId === 'pricing') loadPricing();
+  if (viewId === 'staff') loadStaff();
 
   if (window.innerWidth < 1024) toggleSidebar(false);
 }
@@ -1680,6 +1773,8 @@ function exportCSV(data, filename) {
 
 /* ======================= Boot ======================= */
 async function boot() {
+  const savedUser = localStorage.getItem('adminUser');
+  if (savedUser) { try { state.adminUser = JSON.parse(savedUser); } catch {} }
   if (!adminToken) return;
   try {
     await api.get('/admin/stats');
@@ -1875,6 +1970,181 @@ async function handleDeviceAction(deviceId, action) {
     showToast('فشل تحديث حالة الجهاز.', 'error');
   }
 }
+
+/* ======================= Staff Management ======================= */
+const PERM_LABELS = {
+  overview:  { label: 'نظرة عامة',      desc: 'الإحصائيات والتحليلات والتقارير' },
+  users:     { label: 'المستخدمون',      desc: 'إدارة المستخدمين والاشتراكات والأجهزة' },
+  sessions:  { label: 'الجلسات النشطة',  desc: 'عرض جلسات واتساب وفصلها' },
+  broadcast: { label: 'الإشعار الجماعي', desc: 'إرسال إشعارات جماعية' },
+  pricing:   { label: 'الأسعار والخطط',  desc: 'تعديل أسعار الاشتراك' },
+};
+const ALL_STAFF_PERMS = ['overview', 'users', 'sessions', 'broadcast', 'pricing'];
+
+async function loadStaff() {
+  const tbody = document.getElementById('staffTableBody');
+  const empty = document.getElementById('emptyStateStaff');
+  const countEl = document.getElementById('staffCount');
+  if (!tbody) return;
+
+  try {
+    const res = await api.get('/admin/staff');
+    state.staffList = res.data.staff || [];
+    tbody.innerHTML = '';
+    countEl.textContent = `${state.staffList.length} موظف`;
+
+    if (state.staffList.length === 0) {
+      empty.classList.remove('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+
+    state.staffList.forEach(s => {
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-pearl/50 transition';
+
+      const tdName = document.createElement('td');
+      tdName.className = 'px-6 py-3';
+      const wrap = document.createElement('div');
+      wrap.className = 'flex items-center gap-3';
+      const av = document.createElement('div');
+      av.className = 'w-8 h-8 rounded-full bg-forest/5 text-forest font-bold flex items-center justify-center text-xs shrink-0';
+      av.textContent = (s.name || s.username || '?').charAt(0).toUpperCase();
+      const nameTxt = document.createElement('div');
+      nameTxt.className = 'font-medium text-obsidian';
+      nameTxt.textContent = s.name || s.username;
+      wrap.append(av, nameTxt);
+      tdName.appendChild(wrap);
+      tr.appendChild(tdName);
+
+      const tdUser = document.createElement('td');
+      tdUser.className = 'px-6 py-3 font-mono text-slate text-xs';
+      tdUser.textContent = s.username || '—';
+      tr.appendChild(tdUser);
+
+      const tdPerms = document.createElement('td');
+      tdPerms.className = 'px-6 py-3';
+      const perms = s.permissions || [];
+      if (perms.length === 0) {
+        tdPerms.innerHTML = '<span class="text-xs text-slate">بدون صلاحيات</span>';
+      } else {
+        const permWrap = document.createElement('div');
+        permWrap.className = 'flex flex-wrap gap-1';
+        perms.slice(0, 3).forEach(p => {
+          const lbl = PERM_LABELS[p]?.label || p;
+          const badge = document.createElement('span');
+          badge.className = 'px-2 py-0.5 rounded-full bg-mint/15 text-forest text-[10px] font-bold';
+          badge.textContent = lbl;
+          permWrap.appendChild(badge);
+        });
+        if (perms.length > 3) {
+          const more = document.createElement('span');
+          more.className = 'px-2 py-0.5 rounded-full bg-mist text-slate text-[10px] font-bold';
+          more.textContent = `+${perms.length - 3}`;
+          permWrap.appendChild(more);
+        }
+        tdPerms.appendChild(permWrap);
+      }
+      tr.appendChild(tdPerms);
+
+      const tdLast = document.createElement('td');
+      tdLast.className = 'px-6 py-3 text-slate text-xs hidden md:table-cell';
+      tdLast.textContent = s.lastLoginAt
+        ? new Intl.DateTimeFormat('ar-EG', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(s.lastLoginAt))
+        : '—';
+      tr.appendChild(tdLast);
+
+      const tdStatus = document.createElement('td');
+      tdStatus.className = 'px-6 py-3';
+      const badge = document.createElement('span');
+      if (s.isActive) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-mint/15 text-forest text-[11px] font-bold';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-mint"></span>نشط';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-coral/10 text-coral text-[11px] font-bold';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-coral"></span>موقوف';
+      }
+      tdStatus.appendChild(badge);
+      tr.appendChild(tdStatus);
+
+      const tdAct = document.createElement('td');
+      tdAct.className = 'px-6 py-3 text-left';
+      tdAct.innerHTML = '<span class="text-xs text-slate">—</span>';
+      tr.appendChild(tdAct);
+
+      tbody.appendChild(tr);
+    });
+  } catch (err) {
+    showToast(err.response?.data?.message || 'تعذر تحميل الموظفين', 'error');
+  }
+}
+
+function openStaffModal(staff = null) {
+  state.editingStaffId = staff ? staff._id : null;
+  document.getElementById('staffModalTitle').textContent = staff ? 'تعديل موظف' : 'موظف جديد';
+  document.getElementById('staffModalSubtitle').textContent = staff ? staff.username : 'أضف موظفاً جديداً';
+  document.getElementById('staffName').value = staff?.name || '';
+  document.getElementById('staffUsername').value = staff?.username || '';
+  document.getElementById('staffUsername').disabled = !!staff;
+  document.getElementById('staffPassword').value = '';
+  document.getElementById('staffPasswordRow').style.display = staff ? 'none' : '';
+  document.getElementById('staffSaveBtn').textContent = staff ? 'حفظ التغييرات' : 'إنشاء الموظف';
+
+  const permsWrap = document.getElementById('staffPermsList');
+  permsWrap.innerHTML = '';
+  const staffPerms = staff?.permissions || [];
+  ALL_STAFF_PERMS.forEach(p => {
+    const row = document.createElement('label');
+    row.className = 'flex items-start gap-3 p-3 rounded-xl border border-mist hover:bg-pearl/50 cursor-pointer transition';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = p;
+    cb.checked = staffPerms.includes(p);
+    cb.className = 'mt-0.5 w-4 h-4 accent-forest';
+    const txt = document.createElement('div');
+    txt.className = 'flex-1';
+    txt.innerHTML = `<div class="text-sm font-medium text-obsidian">${PERM_LABELS[p]?.label || p}</div>
+                     <div class="text-xs text-slate mt-0.5">${PERM_LABELS[p]?.desc || ''}</div>`;
+    row.appendChild(cb);
+    row.appendChild(txt);
+    permsWrap.appendChild(row);
+  });
+  openModal('staffModal');
+}
+
+async function saveStaff() {
+  const name = document.getElementById('staffName').value.trim();
+  const username = document.getElementById('staffUsername').value.trim().toLowerCase();
+  const password = document.getElementById('staffPassword').value;
+  const permissions = Array.from(document.querySelectorAll('#staffPermsList input[type=checkbox]:checked')).map(cb => cb.value);
+
+  if (!state.editingStaffId) {
+    if (!username) { showToast('اسم المستخدم مطلوب', 'error'); return; }
+    if (!/^[a-z0-9_]{3,32}$/.test(username)) { showToast('اسم المستخدم: أحرف إنجليزية/أرقام/_ فقط (3-32)', 'error'); return; }
+    if (!password || password.length < 6) { showToast('كلمة المرور 6 أحرف على الأقل', 'error'); return; }
+  }
+
+  const btn = document.getElementById('staffSaveBtn');
+  btn.disabled = true;
+  btn.textContent = 'جارٍ...';
+  try {
+    if (state.editingStaffId) {
+      await api.put(`/admin/staff/${state.editingStaffId}`, { name, permissions });
+      showToast('تم تحديث الموظف', 'success');
+    } else {
+      await api.post('/admin/staff', { username, password, name, permissions });
+      showToast('تم إنشاء الموظف', 'success');
+    }
+    closeModal('staffModal');
+    await loadStaff();
+  } catch (err) {
+    showToast(err.response?.data?.message || 'فشل الحفظ', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = state.editingStaffId ? 'حفظ التغييرات' : 'إنشاء الموظف';
+  }
+}
+  
   
 boot();
 </script>
