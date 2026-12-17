@@ -737,7 +737,27 @@ tailwind.config = {
     </div>
   </div>
 </div>
-
+<!-- Staff Reset Password Modal -->
+<div id="staffResetModal" class="fixed inset-0 z-[65] hidden items-center justify-center p-4">
+  <div class="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onclick="closeModal('staffResetModal')"></div>
+  <div class="relative bg-white rounded-2xl shadow-modal w-full max-w-md p-6 animate-slide-up">
+    <div class="flex items-start justify-between mb-6">
+      <div>
+        <h3 class="text-lg font-bold">إعادة تعيين كلمة المرور</h3>
+        <p id="staffResetName" class="text-sm text-slate">—</p>
+      </div>
+      <button onclick="closeModal('staffResetModal')" class="p-2 rounded-lg hover:bg-pearl transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <label class="block text-sm font-medium mb-1.5">كلمة المرور الجديدة</label>
+    <input id="staffNewPassword" type="password" class="focus-ring w-full bg-pearl border border-mist rounded-xl px-4 py-3 mb-6 text-obsidian transition">
+    <div class="flex gap-2">
+      <button onclick="closeModal('staffResetModal')" class="flex-1 bg-pearl hover:bg-mist text-obsidian py-2.5 rounded-xl font-medium transition border border-mist">إلغاء</button>
+      <button onclick="submitStaffReset()" class="flex-1 bg-coral hover:bg-coral/90 text-white py-2.5 rounded-xl font-medium transition">تغيير</button>
+    </div>
+  </div>
+</div>
   
 <!-- Toasts -->
 <div id="toastContainer" class="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-[80] space-y-2 w-[calc(100%-3rem)] sm:w-auto"></div>
@@ -2067,9 +2087,43 @@ async function loadStaff() {
       tdStatus.appendChild(badge);
       tr.appendChild(tdStatus);
 
-      const tdAct = document.createElement('td');
+            const tdAct = document.createElement('td');
       tdAct.className = 'px-6 py-3 text-left';
-      tdAct.innerHTML = '<span class="text-xs text-slate">—</span>';
+      const actWrap = document.createElement('div');
+      actWrap.className = 'flex items-center justify-end gap-1';
+
+      // تعديل
+      const editBtn = document.createElement('button');
+      editBtn.className = 'p-1.5 rounded-lg text-slate hover:bg-mint/20 hover:text-forest transition';
+      editBtn.title = 'تعديل';
+      editBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+      editBtn.onclick = () => openStaffModal(s);
+
+      // تفعيل/إيقاف
+      const toggleBtn = document.createElement('button');
+      toggleBtn.className = `p-1.5 rounded-lg transition ${s.isActive ? 'text-coral hover:bg-coral/10' : 'text-mint hover:bg-mint/20'}`;
+      toggleBtn.title = s.isActive ? 'إيقاف' : 'تفعيل';
+      toggleBtn.innerHTML = s.isActive
+        ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>'
+        : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>';
+      toggleBtn.onclick = () => toggleStaffActive(s);
+
+      // كلمة المرور
+      const resetBtn = document.createElement('button');
+      resetBtn.className = 'p-1.5 rounded-lg text-slate hover:bg-coral/10 hover:text-coral transition';
+      resetBtn.title = 'كلمة المرور';
+      resetBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';
+      resetBtn.onclick = () => openStaffReset(s);
+
+      // حذف
+      const delBtn = document.createElement('button');
+      delBtn.className = 'p-1.5 rounded-lg text-slate hover:bg-coral/10 hover:text-coral transition';
+      delBtn.title = 'حذف';
+      delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
+      delBtn.onclick = () => deleteStaff(s);
+
+      actWrap.append(editBtn, toggleBtn, resetBtn, delBtn);
+      tdAct.appendChild(actWrap);
       tr.appendChild(tdAct);
 
       tbody.appendChild(tr);
@@ -2145,7 +2199,61 @@ async function saveStaff() {
   }
 }
   
-  
+function toggleStaffActive(s) {
+  const willSuspend = s.isActive;
+  customConfirm(
+    willSuspend ? 'إيقاف الموظف' : 'تفعيل الموظف',
+    `هل تريد ${willSuspend ? 'إيقاف' : 'تفعيل'} حساب ${s.name || s.username}؟`,
+    async () => {
+      try {
+        await api.put(`/admin/staff/${s._id}`, { isActive: !willSuspend });
+        showToast(willSuspend ? 'تم إيقاف الموظف' : 'تم تفعيل الموظف', 'success');
+        await loadStaff();
+      } catch (err) {
+        showToast(err.response?.data?.message || 'فشل التحديث', 'error');
+      }
+    }
+  );
+}
+
+function deleteStaff(s) {
+  customConfirm(
+    'حذف الموظف',
+    `هل تريد حذف ${s.name || s.username} نهائياً؟ لا يمكن التراجع.`,
+    async () => {
+      try {
+        await api.delete(`/admin/staff/${s._id}`);
+        showToast('تم حذف الموظف', 'success');
+        await loadStaff();
+      } catch (err) {
+        showToast(err.response?.data?.message || 'فشل الحذف', 'error');
+      }
+    }
+  );
+}
+
+function openStaffReset(s) {
+  state.editingStaffId = s._id;
+  document.getElementById('staffResetName').textContent = s.name || s.username;
+  document.getElementById('staffNewPassword').value = '';
+  openModal('staffResetModal');
+}
+
+async function submitStaffReset() {
+  const newPassword = document.getElementById('staffNewPassword').value;
+  if (!newPassword || newPassword.length < 6) {
+    showToast('كلمة المرور 6 أحرف على الأقل', 'error');
+    return;
+  }
+  try {
+    await api.post(`/admin/staff/${state.editingStaffId}/reset-password`, { newPassword });
+    showToast('تم تغيير كلمة المرور', 'success');
+    closeModal('staffResetModal');
+  } catch (err) {
+    showToast(err.response?.data?.message || 'فشل التغيير', 'error');
+  }
+}
+
 boot();
 </script>
 </body>
